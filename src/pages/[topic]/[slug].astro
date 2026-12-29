@@ -33,6 +33,9 @@ const breadcrumb = [
         Published <time datetime={data.date}>{formatDate(data.date)}</time>
         {data.updated !== data.date && <> · Updated <time datetime={data.updated}>{formatDate(data.updated)}</time></>}
       </p>
+      {data.sources.filter(source => source.credit).map(source => (
+        <p class="meta">Adapted from reporting by {source.credit?.author} at <a href={source.url}>{source.name}</a>. <a href={source.credit?.licenseURL}>Original content licence</a>.</p>
+      ))}
     </header>
     <section class="article-section summary" aria-labelledby="summary-heading">
       <h2 id="summary-heading">Short info</h2>

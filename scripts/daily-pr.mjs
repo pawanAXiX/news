@@ -32,7 +32,7 @@ export async function makePRBody(files, read = file => readFile(file, 'utf8')) {
     '## Editorial review required',
     'Generated drafts are unpublished. Review every claim, source, rights/independence, and publication date. Set `draft: false` only for approved posts before merging.',
     '## Checks',
-    '- Daily generation and its mandatory draft verification: passed\n- `npm run build` (content, Astro build and internal links): passed\n- `npm test` (unit, build and browser accessibility tests): passed',
+    '- Daily generation and its mandatory draft verification: passed\n- `npm run build` (content, Astro build and internal links): passed\n- `npm run test:unit` (unit tests): passed\n- Browser accessibility tests: not run (optional)',
     'AI verification and automated checks do not replace human review.',
   ];
   for (const file of files) {

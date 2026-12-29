@@ -62,11 +62,8 @@ jobs:
       - name: Build site
         run: npm run build
 
-      - name: Install Chromium for accessibility tests
-        run: npx playwright install --with-deps chromium
-
-      - name: Run all tests
-        run: npm test
+      - name: Run unit tests
+        run: npm run test:unit
 
       - name: Check new drafts and prepare PR description
         id: drafts

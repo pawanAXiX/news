@@ -457,6 +457,7 @@
     {
       "enabled": true,
       "name": "NASA News Releases",
+      "official": true,
       "owner": "nasa",
       "region": "US",
       "feed": "https://www.nasa.gov/news-release/feed/",

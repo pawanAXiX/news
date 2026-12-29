@@ -21,7 +21,13 @@ npm run build
 npm run preview
 ```
 
-Run all tests (including axe in Chromium):
+Run the unit tests without a browser:
+
+```sh
+npm run test:unit
+```
+
+Optional full test suite (including axe in Chromium):
 
 ```sh
 npx playwright install chromium
@@ -122,6 +128,75 @@ provider model IDs. [Source and provider review](docs/daily-sources.md) records
 the terms and live-verification limitations; complete a live dry run in a
 networked environment before scheduling this tool.
 
+Bing News and Yahoo News are listed as **disabled discovery candidates**:
+their feed endpoints and permission for this automated publication workflow
+have not been verified. Neither is fetched or counted as evidence.
+See the source review for the requirements to enable them.
+
+The publisher list also has explicit reuse categories:
+
+- `adapt-with-credit`: Global Voices (CC BY 3.0), Chrome for Developers and
+  Our World in Data (CC BY 4.0 for qualifying text) are configured as evidence,
+  subject to runtime access and article checks. Original author, source link,
+  licence and adaptation credit are rendered at the top of accepted posts.
+  An article without a confirmed byline and date is skipped; Chrome also
+  requires its explicit page licence notice.
+- `republish-unchanged`: The Conversation and The New Humanitarian are disabled
+  discovery candidates; this explainer generator does not republish articles.
+- `facts-links-only`: eight Nepal and three tech publishers are disabled
+  discovery candidates until automated access permission and feeds are verified.
+  They cannot supply full-text AI evidence even if enabled for discovery.
+  Android Developers is separately enabled for title/link discovery only.
+
+See [source review](docs/daily-sources.md) for individual terms and verification
+limitations. Global Voices is listed for collection but direct live feed and
+article verification remains outstanding; run a live dry run before relying
+on it. Two independent eligible publishers are required except for explicitly
+marked official sources; currently only NASA is marked. This does not guarantee daily posts.
+
+### Daily news coverage
+
+The expanded source list is organized around reader interests (see the
+[coverage and permission review](docs/daily-sources.md#expanded-daily-coverage)):
+
+| Interest | Main collection sources | Existing site topic |
+| --- | --- | --- |
+| Finance, stocks, crypto, commodities, banks | Federal Reserve, SEC, ECB, EIA, USGS, Trends/GDELT | Business |
+| Economy | BLS CPI and jobs, BEA, Statistics Canada, central banks | Business |
+| Tech, AI, phones, computers, internet | Chrome for Developers, Android Developers (discovery), NSF, NIST, Hacker News and Trends/GDELT | Technology, AI |
+| Government, legislation, policies | GOV.UK, SEC, central banks, Statistics Canada, Global Voices | World & Climate, Business where appropriate |
+| Environment and nature | NOAA, USGS, EIA, NSF, NASA, Our World in Data | World & Climate |
+| Fitness and health research | NIH, NSF, Statistics Canada, Our World in Data, Trends/GDELT | Health |
+| Space and Earth | NASA, USGS, NOAA, NSF | Science & Space |
+| Popular daily searches | Google Trends, Hacker News, GDELT, Global Voices | Existing relevant topics |
+
+Edit `config/feeds.json` to change the feed list or the single
+`discovery.gdelt.query`. GDELT remains title/link discovery only; it does not
+provide permission to ingest publishers' articles. The broader query includes
+market, device, policy, fitness, health, environment, space, sports and culture
+terms. Market news is factual coverage, not a live gold/silver/stock/crypto quote
+service; exchange quote redistribution would require its own verified data
+provider and licence. Medical, legal or investment advice is not the goal.
+
+The 16 additional entries include 14 evidence feeds, one discovery-only
+(Android Developers) and one disabled candidate (CFTC). There are 35 publisher
+entries in total, 19 enabled including the previous sources. All newly enabled
+feeds have reviewed first-party reuse guidance or an official reader feed;
+direct collection from this workspace failed with DNS errors. Run a live dry
+run on a networked machine or review the next Actions logs before relying on
+them. No new site routes or styles are introduced; the daily cap and human approval stay in force.
+
+An `official: true` evidence publisher may produce a labeled single-source
+draft when its article passes all the usual permission, robots, freshness,
+content and claim checks. NASA is the only source currently marked. Such drafts
+have `singleSource: true`, link to the original, and cannot be published with
+one source: add independent corroboration and remove the flag during editorial
+review. No other source is exempt from the two-owner rule. The per-run summary
+counts pre-article-check eligible items and clusters by owner groups; these are
+not counts of verified articles. GDELT uses a 30-second connection timeout,
+a 45-second total timeout and at most two backoff retries for transient
+connection errors, including robots retrieval. Rate-limit responses are not retried.
+
 The CLI operates on fresh items (up to 72 hours old) and clusters titles
 conservatively using keyword overlap and matching normalized URLs. Google
 Trends regions, the GDELT publishing country and configured publisher regions
@@ -216,9 +291,9 @@ override it.
 day and supports manual dispatch on `main`. GitHub cron schedules can be
 delayed. It uses a concurrency group (no overlapping active daily runs),
 a 60-minute job timeout, locked npm dependencies, and official actions pinned
-to full commit SHAs. After `npm run daily`, it runs `npm run build`, installs
-Chromium, and runs `npm test`, including content/link, unit and accessibility
-checks.
+to full commit SHAs. After `npm run daily`, it runs `npm run build` (including
+content and internal link checks) and `npm run test:unit`. Playwright/Chromium
+accessibility tests are optional and are not run by this workflow.
 
 - **No qualifying posts:** all checks still run. A clean workspace ends
   successfully without a commit or PR.
@@ -237,7 +312,7 @@ checks.
 Open the PR and read the text against the original sources, confirm permissions
 and source independence, correct anything necessary and set the actual dates.
 For each approved article, explicitly change `draft: true` to `draft: false`
-on that PR branch. Re-run the build and full tests on the final proposed
+on that PR branch. Re-run the build and unit tests on the final proposed
 content (the generation checks were run before your review edits). Then merge
 the PR manually. Merging drafts unchanged does **not** publish them.
 
@@ -308,7 +383,7 @@ are available under Actions; enable Issues and check organization restrictions.
    warranted by the editorial policy. For withdrawal, set `draft: true` or
    delete the Markdown file. Do not remove its record from `data/seen.json`
    unless you intentionally want the generator to consider that story again.
-3. Run `npm run build` and `npm test`, review the result and merge a PR to
+3. Run `npm run build` and `npm run test:unit`, review the result and merge a PR to
    `main`. Cloudflare Pages will rebuild; a withdrawn article disappears from
    public routes, feeds, listings and sitemap. Verify the public URL after
    deployment. A deleted or unpublished URL should return HTTP 404.

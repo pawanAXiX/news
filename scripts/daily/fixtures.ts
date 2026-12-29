@@ -29,6 +29,7 @@ export type FixtureOptions={
   articleBStatus?:number;
   feedBStatus?:number;
   articleBHTML?:string;
+  articleAHTML?:string;
   denyB?:boolean;
   draft?:unknown;
   verification?:unknown;
@@ -73,7 +74,7 @@ export async function fixtureFetcher(options:FixtureOptions={}):Promise<Fetcher>
     if(u.hostname==='api.gdeltproject.org') return response(saved.gdelt,200,'application/json');
     if(u.hostname==='publisher-a.example') {
       if(u.pathname==='/feed') return response(saved.a,200,'application/rss+xml');
-      if(u.pathname==='/news/aurora') return response(saved.articleA,200,'text/html');
+      if(u.pathname==='/news/aurora') return response(options.articleAHTML??saved.articleA,200,'text/html');
     }
     if(u.hostname==='publisher-b.example') {
       if(u.pathname==='/feed') return response(saved.b,options.feedBStatus??200,'application/atom+xml');

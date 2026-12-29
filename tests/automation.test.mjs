@@ -39,7 +39,8 @@ test('review PR includes the complete draft and sources, checks and safe fence',
   assert.ok(body.includes(template.sources[0].url));
   assert.ok(body.includes('~~~~~markdown'));
   assert.ok(body.includes('npm run build'));
-  assert.ok(body.includes('npm test'));
+  assert.ok(body.includes('npm run test:unit'));
+  assert.ok(body.includes('Browser accessibility tests: not run'));
   await assert.rejects(makePRBody([file], async () => post('a-post')), /remain drafts/);
   await assert.rejects(makePRBody([file], async () => post('other-slug', true)), /filename/);
 });

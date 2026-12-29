@@ -1,4 +1,7 @@
 import { secureURL, sleep, type Fetcher, type Sleep } from './types.ts';
+import { Agent, fetch as undiciFetch } from 'undici';
+
+const gdeltAgent = new Agent({ connect: { timeout: 30_000 } });
 
 export const USER_AGENT = 'NewsExplainedDaily/1.0 (+https://news.pawanregmi.com.np/contact/)';
 const PRODUCT = 'newsexplaineddaily';
@@ -148,8 +151,13 @@ export class PoliteClient {
     const wait = Math.max(0, (this.last.get(url.origin) ?? 0) + Math.max(delay, this.minimumDelay) - Date.now());
     if (wait) await this.pause(wait);
     this.last.set(url.origin, Date.now());
-    const response = await this.fetcher(url.href, {
-      method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(12_000),
+    const isGdelt = url.origin === 'https://api.gdeltproject.org';
+    // Node's built-in fetch may bundle a different Undici dispatcher version.
+    // Pair the custom agent with the matching package's fetch implementation.
+    const fetcher = isGdelt && this.fetcher === fetch ? undiciFetch as unknown as Fetcher : this.fetcher;
+    const response = await fetcher(url.href, {
+      method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(isGdelt ? 45_000 : 12_000),
+      ...(isGdelt ? { dispatcher: gdeltAgent } : {}),
       headers: { 'User-Agent': USER_AGENT, Accept: 'application/rss+xml, application/atom+xml, application/json, text/xml, application/xml, text/plain, text/html;q=0.8' },
       credentials: 'omit',
     });
@@ -181,7 +189,7 @@ export class PoliteClient {
     throw new Error('Could not verify robots.txt');
   }
   private async rules(url: URL) {
-    if (!this.robots.has(url.origin)) this.robots.set(url.origin, this.loadRobots(url.origin));
+    if (!this.robots.has(url.origin)) this.robots.set(url.origin, this.loadRobots(url.origin).catch(error => { this.robots.delete(url.origin); throw error; }));
     return this.robots.get(url.origin)!;
   }
   async get(address: string, scope: Scope, options: { maxBytes?: number; forAI?: boolean } = {}) {

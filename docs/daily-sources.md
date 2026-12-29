@@ -27,6 +27,21 @@ The site has no runtime integration with these endpoints. The Node script
 queries them only during a daily run. An unavailable/forbidden feed cannot cause
 the generator to guess at content or bypass access restrictions.
 
+## Additional requested discovery feeds (disabled)
+
+| Candidate endpoint | Review finding | Status |
+| --- | --- | --- |
+| `https://www.bing.com/news/search?q=technology&format=rss` | [Microsoft Services Agreement, Bing and MSN section](https://www.microsoft.com/en-us/servicesagreement) restricts consumer materials to personal, noncommercial use unless separately authorized or otherwise permitted by law. The RSS view is not the documented Bing Search API; [the API was retired on August 11, 2025](https://learn.microsoft.com/en-us/lifecycle/announcements/bing-search-api-retirement/). | Raw feed not retrievable in the research environment. Disabled pending permission and verification. |
+| `https://news.yahoo.com/rss/topstories` | [Yahoo US terms](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html) and [India terms](https://legal.yahoo.com/in/en/yahoo/terms/otos/index.html) describe RSS use as unchanged, attributed display with article links. They do not establish permission for this automated editorial workflow. | Raw feed not retrievable in the research environment. Disabled pending permission and verification. |
+
+Both are configured as discovery-only candidates with empty evidence scopes.
+The collector skips them before making any request, including robots.txt.
+Do not enable them without confirmation that the intended use is authorized,
+review of the applicable terms and a successful endpoint check. Even if
+approved for discovery, aggregators do not establish independent reporting
+or rights to ingest third-party text. Expanding the eligible, independent
+publisher sources is still needed to increase the number of qualifying drafts.
+
 ## Allowed uses
 
 - **Google Trends:** the official Trending Now RSS export is intended for
@@ -80,6 +95,89 @@ identified crawler rules, relevant explicit AI-use restrictions, content
 signals, crawl delays, response limits and no-AI/no-snippet markers. Do not add
 cookies, credentials, user-agent impersonation, blocked-site workarounds,
 alternate paywall access or hidden-content extraction.
+
+## Additional publishers: reuse categories
+
+The following are configured with explicit reuse categories. A reader RSS URL
+or a permission to publish facts does not establish permission to automatically
+retrieve or send full articles to AI providers. No unchanged republication
+workflow is implemented. All B and C entries are disabled and have empty article
+scopes; the schema prevents them from being marked as evidence.
+
+| Category | Publisher | Feed / permission review and status |
+| --- | --- | --- |
+| A | Global Voices | [Official feeds](https://globalvoices.org/feeds/) and [republishing guidelines](https://globalvoices.org/about/global-voices-attribution-policy/): CC BY 3.0 for original Global Voices content unless otherwise stated. Enabled for a guarded runtime check; direct live feed/HTML retrieval was unavailable here. [External feed monitor](https://checkrss.com/rss-feeds/news/) reported availability on 2026-12-28. |
+| B | The Conversation | [Feeds](https://theconversation.com/global/feeds), [UK guidelines](https://theconversation.com/uk/republishing-guidelines): unchanged republication with author credit, link and counter; commercial licensing and edition-specific restrictions apply. Direct feed unverified. |
+| B | The New Humanitarian | [RSS](https://www.thenewhumanitarian.org/content/rss-feeds), [republishing guidelines](https://www.thenewhumanitarian.org/republish): marked articles only, non-commercial CC BY-NC-ND, supplied HTML, credits, tracking pixel and original canonical URL. Direct HTTPS feed unverified. |
+| C | The Kathmandu Post | Supplied RSS returned content in web research; [Kantipur terms](https://new.kathmandupost.com/termsofservice) restrict automated access. |
+| C | OnlineKhabar | Supplied feed unverified; [English-site terms](https://english.onlinekhabar.com/terms-to-use) do not establish permission for the Nepali site. |
+| C | Setopati | Supplied feed unverified; [terms](https://www.setopati.com/pages/terms-and-conditions) do not establish automated publishing permission. |
+| C | Nepali Times | Supplied feed unverified; [terms](https://nepalitimes.com/terms) restrict data mining and scraping. |
+| C | The Himalayan Times | [Official RSS directory](https://www.thehimalayantimes.com/rss); environment feed candidate unverified directly and automated publishing permission not confirmed. |
+| C | Kantipur | [Kantipur terms](https://new.kathmandupost.com/termsofservice); no verified feed. Same ownership group as The Kathmandu Post. |
+| C | Ratopati | [Publisher site](https://www.ratopati.com/); no verified feed or automated-use permission. |
+| C | The Rising Nepal | [Publisher information](https://www.risingnepaldaily.com/news-search); state-owned Gorkhapatra Corporation does not automatically imply public-domain text. Feed and permission unverified. |
+| C | TechCrunch | [RSS terms](https://techcrunch.com/rss-terms-of-use/) permit unchanged attributed feed display; direct feed and automatic editorial reuse unverified. |
+| C | The Verge | [Licensing guidance](https://corp.voxmedia.com/licensing/); candidate RSS and automatic editorial reuse unverified. |
+| C | Ars Technica | [Official feeds](https://arstechnica.com/rss-feeds/) and [publisher agreement](https://www.condenast.com/user-agreement); direct feed and automatic editorial reuse unverified. |
+
+Global Voices uses its listed main feed and year-specific 2026/2027 article
+prefixes; update them during terms review. Feed excerpts are discarded; the
+article must confirm its author and publication date, and any explicitly
+declared licence must match the configured licence. Existing robots/AI
+restrictions, third-party and paywall exclusions still apply. The credited
+author is taken from article metadata/byline, not generated by AI. The site
+renders the author, original article link and CC BY 3.0 licence near the title,
+marking the text as adapted. Human reviewers must check original authorship,
+additional credits and conflicting article-level rights; missing or ambiguous
+credits mean do not publish. [Global Voices' AI policy](https://globalvoices.org/about/global-voices-policy-on-ai/)
+also applies to its own contributor workflow; respect any article-specific
+restriction. Contact Global Voices about recurring republication if appropriate.
+
+B and C entries are candidates for **title/link discovery only**, never full
+article evidence. For an actual facts-only workflow, use independently confirmed
+facts from authorized sources rather than feeding copyrighted publisher text to
+the model. Even if a candidate later becomes enabled for discovery, it cannot
+count toward the two independent evidence groups. Review exact terms, confirm
+authorization for the intended use and verify the feed before changing enabled.
+
+## Expanded daily coverage
+
+Reviewed 2026-12-29. The source list now includes targeted official feeds and
+openly licensed publications. All 26 enabled collection operations
+(including Trends, HN, existing publisher feeds and GDELT) were attempted via
+the production collector without AI calls. All failed at local DNS resolution
+(`ENOTFOUND`); 16 disabled publisher entries were skipped. This is not a
+successful live integration test. Official directories and independent feed
+monitors document availability, but the live runner must successfully fetch,
+parse and check robots before an item is collected and confirm article rights
+and dates before it can become evidence.
+
+| Scope | Source and feed | Rights / availability evidence |
+| --- | --- | --- |
+| Banking and financial policy | Federal Reserve Board: [all press releases](https://www.federalreserve.gov/feeds/feeds.htm) | [Disclaimer](https://www.federalreserve.gov/disclaimer.htm) permits first-party public-domain reuse with credit; [feed monitor](https://feeder.co/discover/f36ca3b154/federalreserve-gov-feeds-default-htm) reports working. |
+| Securities and crypto policy | SEC: [press releases](https://www.sec.gov/about/rss-feeds) | Only official federal employee-produced press release text under [federal works guidance](https://www.usa.gov/government-copyright); do not ingest filings or third-party text. [Feed monitor](https://feeder.co/discover/2a96608a85/sec-gov-news-pressreleases) reports working. |
+| Inflation and employment | BLS: [CPI and Employment Situation](https://www.bls.gov/feed/) | [Copyright information](https://www.bls.gov/opub/copyright-information.htm) permits first-party public-domain material; both feed URLs are linked in the official directory, direct live checks unavailable. Same Department of Labor owner. |
+| GDP, income and trade | BEA: [news](https://www.bea.gov/news) | [Linking and reuse policy](https://www.bea.gov/about/policies-and-information/linking); [feed monitor](https://feeder.co/discover/55e9bd76ac/bea-gov) reports working. Same Department of Commerce owner as NIST/NOAA. |
+| European monetary policy | ECB: [news releases](https://www.ecb.europa.eu/home/html/rss.en.html) | [Copyright policy](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) allows accurate attributed information use; exclude individual-author papers, speeches, interviews and third-party content. [Monitor](https://feeder.co/discover/334f4aaeeb/ecb-europa-eu) checks HTTP variant; configured official HTTPS URL remains directly unverified. |
+| Canadian economics, government, technology, environment, health | Statistics Canada: [The Daily, all subjects](https://www.statcan.gc.ca/en/sc/rss) | [Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) allows adaptation of first-party information with source/product/reference date and non-endorsement. [Monitor](https://feeder.co/discover/fea2cd5542/statcan-gc-ca-dai-quo-index-eng-htm) reports working. Draft credit includes verified title and publication date; reviewer must confirm the product's reference date. |
+| Energy and commodity news | EIA: [Today in Energy](https://www.eia.gov/tools/rssfeeds/) | [About and copyright](https://www.eia.gov/todayinEnergy/about.php) allows attributed first-party public-domain text; direct HTTPS feed unverified. |
+| Space and Earth science | NASA: [news releases](https://www.nasa.gov/rss-feeds/) | [NASA content policy](https://www.nasa.gov/nasa-brand-center/images-and-media/) plus first-party federal works guidance; only NASA employee-authored press release text, no multimedia or contractor/company material. [Monitor report](https://feeder.co/knowledge-base/rss-content/nasa-rss-feeds/) confirms endpoint; RSS may also include other content, excluded by exact article path. |
+| Earth, mineral supply and nature | USGS: [news releases](https://www.usgs.gov/news/news-releases/national-news-releases) | [Copyright and credit](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits); [all-news feed monitor](https://feeder.co/es/discover/abdee03dd5/usgs-gov-news-all-feed) reports working; only approved first-party article paths. |
+| Health and physical activity research | NIH: [news releases](https://www.nih.gov/news-events/news-releases) | [NIH copyright FAQ](https://www.nih.gov/about-nih/frequently-asked-questions) and [monitor](https://feeder.co/discover/b313f2f948/nih-gov); first-party text only, no medical advice. |
+| Science, AI, computing and research | NSF: [news RSS](https://www.nsf.gov/rss) | [Web policies](https://www.nsf.gov/policies/digital) allow reuse of first-party public-domain text; official directory links the feed; direct live check unavailable. |
+| Web and browser technology | Chrome for Developers: [blog RSS](https://developer.chrome.com/feeds) | [Google Developers site policies](https://developers.google.com/terms/site-policies) permit CC BY 4.0 adaptation when expressly indicated on the page. Required article notice, author, date, original link and licence are enforced; no code or images ingested. Direct live feed check unavailable. |
+| Android and phones | Android Developers: [official blog](https://developer.android.com/blog) | [External feed check](https://zetfeed.com/feeds/android-developers-blog) reports working. Official reader feed is collected as titles/links only, never AI evidence; no confirmed blanket licence for blog text. Shares Alphabet owner with Chrome. |
+| Health, climate, economy, AI and global data | Our World in Data: [articles and reuse guidelines](https://ourworldindata.org/faqs) | CC BY 4.0 for first-party text, with author credit and link; [external Atom feed check](https://feeder.co/discover/c77c14c250/ourworldindata-org) reports working. Only data-insights article paths permitted; external data rights require human review. |
+| Commodity futures and derivatives | CFTC: [RSS status](https://www.cftc.gov/RSS/index.htm) | Official site says feeds were temporarily disabled in October 2026. Configured as a disabled candidate, without an invented feed URL. |
+
+No quote API or scraping of stock exchanges, gold/silver prices, crypto
+exchanges, or closed commercial news providers has been added. Search trends
+and GDELT supply broad discovery signals including these subjects, while
+official sector feeds supply eligible articles subject to two-source checks,
+except explicitly marked official publishers (currently NASA) for labeled
+single-source drafts. The main focus remains factual, non-advice explainers; financial and
+medical advice, accusations and election content are still excluded.
 
 ## AI provider review
 

@@ -31,11 +31,18 @@ const approval = z.object({
 });
 const service = approval.extend({ endpoint: https }).strict();
 export const publisherSchema = approval.extend({
-  name: clean, owner: clean, region: z.string().regex(/^[A-Z]{2}$/),
-  feed: https, articlePrefixes: z.array(https).max(12),
+  name: clean, owner: clean, region: z.string().regex(/^[A-Z]{2}$/).optional(),
+  feed: https.optional(), articlePrefixes: z.array(https).max(12),
   mode: z.enum(['discovery', 'evidence']),
+  official: z.boolean().optional(),
+  reuse: z.enum(['adapt-with-credit', 'republish-unchanged', 'facts-links-only']).optional(),
+  authorCredit: z.object({ licenseURL: https, requiredNotice: clean.optional() }).strict().optional(),
   attribution: z.object({ text: clean, url: https }).strict().optional(),
 }).strict().superRefine((p, ctx) => {
+  if (p.official && p.mode !== 'evidence') ctx.addIssue({ code:'custom', message:'Official single-source eligibility requires evidence mode', path:['official'] });
+  if (p.enabled && !p.feed) ctx.addIssue({ code: 'custom', message: 'Enabled publisher requires a reviewed feed URL', path: ['feed'] });
+  if (p.mode === 'evidence' && p.reuse && p.reuse !== 'adapt-with-credit') ctx.addIssue({ code: 'custom', message: 'Unchanged republication and facts-only sources cannot provide AI evidence', path: ['mode'] });
+  if (p.mode === 'evidence' && p.reuse === 'adapt-with-credit' && !p.authorCredit) ctx.addIssue({ code: 'custom', message: 'Adaptation requires author and license credit', path: ['authorCredit'] });
   if (p.mode === 'evidence' && !p.articlePrefixes.length) ctx.addIssue({ code: 'custom', message: 'Evidence requires reviewed article URL prefixes', path: ['articlePrefixes'] });
   for (const prefix of p.articlePrefixes) {
     try {
@@ -50,7 +57,7 @@ export const feedsSchema = z.object({
   discovery: z.object({
     trends: service.extend({ regions: z.array(z.enum(['US','GB','DE','FR','IN'])).length(5).refine(r => new Set(r).size === 5) }).strict(),
     hackerNews: service,
-    gdelt: service,
+    gdelt: service.extend({ query: z.string().trim().min(3).max(250) }).strict(),
   }).strict(),
   publishers: z.array(publisherSchema).max(40),
 }).strict().superRefine((config, ctx) => {
@@ -86,7 +93,8 @@ export type Item = {
 };
 export type Evidence = {
   id: string; title: string; name: string; owner: string; url: string; date: string;
-  text: string; feedText: string; region: string;
+  text: string; feedText: string; region?: string;
+  credit?: { author: string; licenseURL: string };
   attribution?: Publisher['attribution'];
 };
 export type Cluster = { title: string; items: Item[]; owners: string[]; regions: string[]; freshness: number; score: number };
@@ -94,7 +102,7 @@ export const seenSchema = z.object({
   version: z.literal(1),
   stories: z.array(z.object({
     slug: clean, topic: clean, titles: z.array(clean).min(1).max(30),
-    urls: z.array(https).min(2).max(30), createdAt: z.iso.datetime(),
+    urls: z.array(https).min(1).max(30), createdAt: z.iso.datetime(),
   }).strict()),
 }).strict();
 export type Seen = z.infer<typeof seenSchema>;

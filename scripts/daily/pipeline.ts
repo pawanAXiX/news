@@ -1,6 +1,6 @@
 import { stringify } from 'yaml';
 import { postSchema } from '../../src/lib/schema.mjs';
-import { type Feeds, type Seen, type Evidence, type Log, type Cluster, MAX_POSTS, MAX_CANDIDATES, MAX_EVIDENCE, logText, seenSchema } from './types.ts';
+import { type Feeds, type Seen, type Evidence, type Log, type Cluster, MAX_POSTS, MAX_CANDIDATES, MAX_EVIDENCE, logText, seenSchema, prefixAllowed } from './types.ts';
 import { PoliteClient, errorLabel } from './network.ts';
 import { collect, loadEvidence } from './collect.ts';
 import { clusterItems, qualifies, riskReason, clickbait, slugify, independentEvidence, alreadyCovered, knownStories, hasCopiedRun, hasCopiedSentence, words } from './story.ts';
@@ -14,11 +14,18 @@ type Options = {
 };
 const textFields=['title','description','summary','conclusion'] as const;
 const badFormatting = /(?:https?:\/\/|<\/?[a-z!][^>]*>|\[.+?\]\(.+?\)|`|\n\s*#)/i;
-function draftMarkdown(data: unknown, attributions: Evidence['attribution'][], gdelt:boolean) {
-  const credits = [...new Map(attributions.filter((x):x is NonNullable<typeof x>=>!!x).map(x=>[x.url,x])).values()];
+function draftMarkdown(data: unknown, sources: Evidence[], gdelt:boolean) {
+  // Render reference details in publisher-required attribution templates. Treat
+  // article titles as plain text so source-provided Markdown/HTML cannot escape.
+  const escapeText = (value: string) => value.replace(/[&<>\\[\]()*_`!#|]/g, char => '&#'+char.charCodeAt(0)+';');
+  const credits = [...new Set(sources.flatMap(source => source.attribution ? [
+    source.attribution.text.replace(/\{(title|date)\}/g, (_match,key) => escapeText(key==='title' ? source.title : source.date)) +
+      ` [Licence](${source.attribution.url}).`
+  ] : []))];
   const body = [
+    ...(sources.length===1 ? [`Single-source draft: based on [${escapeText(sources[0].name)}](${sources[0].url}); independent corroboration has not been established.`] : []),
     ...(gdelt ? ['Discovery assisted by the [GDELT Project](https://www.gdeltproject.org/).'] : []),
-    ...credits.map(credit => `${credit.text} [Licence](${credit.url}).`),
+    ...credits,
   ].join('\n\n');
   return '---\n'+stringify(data,{lineWidth:0})+'---\n'+(body?'\n'+body+'\n':'');
 }
@@ -55,7 +62,15 @@ export async function runDaily(options:Options) {
   const known=knownStories(seen,existing);
   const collected=await collect(config,client,now,log);
   const clusters=clusterItems(collected.items,now);
+  const isOfficialEvidence=(source:Evidence) => config.publishers.some(p => p.official === true && p.name === source.name && p.owner === source.owner && prefixAllowed(source.url,p.articlePrefixes));
   log(`[collect] ${collected.succeeded} sources succeeded, ${collected.failed} failed, ${collected.skipped} skipped; ${collected.items.length} fresh items; ${clusters.length} clusters.`);
+  for (const publisher of config.publishers) {
+    const count=collected.items.filter(item=>item.publisher===publisher && qualifies(item)).length;
+    log(`[summary] ${logText(publisher.name)}: ${count} eligible item(s)`);
+  }
+  const groups=[0,0,0];
+  for (const cluster of clusters) groups[Math.min(cluster.owners.length,2)]++;
+  log(`[summary] Clusters by eligible owner groups: 0=${groups[0]}, 1=${groups[1]}, 2+=${groups[2]}`);
   const drafts:Draft[]=[];
   let considered=0, dropped=0;
   const ranked:{tag:string;cluster:Cluster;titles:string[];evidence:Evidence[];score:number}[]=[];
@@ -64,7 +79,8 @@ export async function runDaily(options:Options) {
     const tag=`cluster #${index+1}`;
     const risk=riskReason(...cluster.items.flatMap(item=>[item.title,item.excerpt??'']));
     if(risk) { dropped++; log(`[drop] ${tag}: ${risk}`); continue; }
-    if(cluster.owners.length<2) {
+    const officialCandidate=cluster.items.some(item=>qualifies(item) && item.publisher?.official === true);
+    if(cluster.owners.length<2 && !officialCandidate) {
       dropped++; log(`[drop] ${tag}: fewer than two eligible independent publisher groups (${cluster.owners.length})`); continue;
     }
     const titles=cluster.items.map(item=>item.title);
@@ -78,7 +94,8 @@ export async function runDaily(options:Options) {
       const result=await evidenceFor(cluster,client,now,log);
       if(result.risk) throw new Error('Restricted source: '+result.risk);
       const evidence=result.evidence;
-      if(evidence.length<2 || evidence.reduce((n,s)=>n+words(s.text).length,0)<140) throw new Error('Fewer than two independent accessible articles with sufficient evidence');
+      const officialEvidence=evidence.length===1 && isOfficialEvidence(evidence[0]);
+      if((evidence.length<2 && !officialEvidence) || evidence.reduce((n,s)=>n+words(s.text).length,0)<140) throw new Error('Insufficient independent accessible articles or approved official evidence');
       if(alreadyCovered(evidence.map(e=>e.title),evidence.map(e=>e.url),known)) throw new Error('Already covered after canonical source resolution');
       const score=Number((evidence.length*5+cluster.regions.length*2+cluster.freshness*3).toFixed(2));
       ranked.push({tag,cluster,titles,evidence,score});
@@ -98,7 +115,7 @@ export async function runDaily(options:Options) {
       const post=proposed.post;
       if(new Set(post.sourceIds).size!==post.sourceIds.length) throw new Error('Repeated source IDs');
       const selected=post.sourceIds.map(id=>evidence.find(e=>e.id===id));
-      if(selected.some(e=>!e)||selected.length<2) throw new Error('Invalid source references');
+      if(selected.some(e=>!e)||selected.length<1 || (selected.length===1 && (evidence.length!==1 || !isOfficialEvidence(selected[0]!)))) throw new Error('Invalid source references');
       const sources=selected as Evidence[];
       const slug=slugify(post.title);
       const output=textFields.map(field=>post[field]).join('\n');
@@ -114,7 +131,7 @@ export async function runDaily(options:Options) {
       const frontmatter=postSchema.parse({
         title:post.title,slug,topic:post.topic,date,updated:date,description:post.description,
         summary:post.summary,conclusion:post.conclusion,
-        sources:sources.map(e=>({name:e.name,url:e.url,date:e.date})),draft:true,
+        sources:sources.map(e=>({name:e.name,url:e.url,date:e.date,...(e.credit ? {credit:e.credit} : {})})),draft:true,...(sources.length===1 ? {singleSource:true} : {}),
       });
       if(ai.remaining<1) throw new Error('No AI call remains for mandatory claim verification');
       const verification=await ai.verify(post,evidence);
@@ -124,7 +141,7 @@ export async function runDaily(options:Options) {
         slug,topic:post.topic,titles:[...new Set([post.title,...evidence.map(e=>e.title)])].slice(0,30),
         urls:[...new Set(sources.map(e=>e.url))],createdAt:now.toISOString(),
       };
-      const draft:Draft={slug,topic:post.topic,record,markdown:draftMarkdown(frontmatter,sources.map(e=>e.attribution),cluster.items.some(item=>item.kind==='gdelt'))};
+      const draft:Draft={slug,topic:post.topic,record,markdown:draftMarkdown(frontmatter,sources,cluster.items.some(item=>item.kind==='gdelt'))};
       const next:Seen=seenSchema.parse({version:1,stories:[...seen.stories,record]});
       if(!dryRun) await save!(draft,next);
       seen=next;

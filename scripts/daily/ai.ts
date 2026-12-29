@@ -12,7 +12,7 @@ const post = z.object({
   description:z.string().trim().min(20).max(180),
   summary:z.string().trim().min(100).max(2200),
   conclusion:z.string().trim().min(20).max(700),
-  sourceIds:z.array(sourceId).min(2).max(4),
+  sourceIds:z.array(sourceId).min(1).max(4),
 }).strict();
 export const draftSchema = z.discriminatedUnion('decision',[
   z.object({decision:z.literal('skip'),reason:small,post:z.null()}).strict(),
@@ -54,7 +54,7 @@ const policy = 'Reject stories involving crime or accusations, deaths, private i
 const authorSystem = `${boundary}
 You are an editorial draft writer. ${policy}
 Use only the supplied approved sources, not discovery signals. They must be reporting the same event and be genuinely independent, not two copies or retellings of the same press release or wire report. If you cannot establish enough factual and contextual value beyond headlines, return decision=skip.
-Write a factual neutral English title and meta description, 80–150 words of short information (summary), and a conclusion of 2–4 complete sentences. Explain what happened and why it matters only if sourced. If sources disagree or qualify a claim, explicitly attribute the different accounts and limitations, never resolve them by guessing. Keep wording original throughout (no copied sentences or runs of eight words). No clickbait, HTML, Markdown, URLs or invented names. Choose one of the supplied eight topic IDs. Every selected source must be used and all material disagreements must be included. Only refer to source IDs given in the input. Do not write a draft for restricted or uncertain content. A human must ultimately review it.`;
+Write a factual neutral English title and meta description, 80–150 words of short information (summary), and a conclusion of 2–4 complete sentences. Explain what happened and why it matters only if sourced. If sources disagree or qualify a claim, explicitly attribute the different accounts and limitations, never resolve them by guessing. Keep wording original throughout (no copied sentences or runs of eight words). No clickbait, HTML, Markdown, URLs or invented names. Choose one supplied topic ID: business includes factual markets, banking and economic releases; technology and ai include consumer devices, software, web and AI; world-climate includes government, non-advice law and policy, nature and environment; health includes evidence-based fitness research without advice; science-space includes Earth science and space; sports and entertainment-culture include neutral popular-interest news. Every selected source must be used and all material disagreements must be included. Only refer to source IDs given in the input. Do not write a draft for restricted or uncertain content. A human must ultimately review it.`;
 const verifierSystem = `${boundary}
 You are an adversarial, independent fact checker, not the draft writer. ${policy}
 Check whether the sources actually cover one story and are independent (reject shared-owner, syndicated or exclusively single-release reporting). Check if the proposed text is neutral, useful, safe, correctly categorized and whether ALL material disagreements and uncertainty across the evidence are explicitly represented. Reject if any doubt.
@@ -169,10 +169,12 @@ export class AIClient {
     return responseText(provider,json);
   }
   async draft(evidence:Evidence[]) {
-    return this.request<z.infer<typeof draftSchema>>({system:authorSystem,data:{topics:topicKeys,sources:promptSources(evidence)},schema:draftSchema,purpose:'draft'});
+    const system=evidence.length===1 ? authorSystem.replace('They must be reporting the same event and be genuinely independent, not two copies or retellings of the same press release or wire report.', 'This is an explicitly approved official single-source draft. Attribute claims to that source and make the single-source limitation clear.') : authorSystem;
+    return this.request<z.infer<typeof draftSchema>>({system,data:{topics:topicKeys,sources:promptSources(evidence)},schema:draftSchema,purpose:'draft'});
   }
   async verify(post:Proposed,evidence:Evidence[]) {
-    return this.request<z.infer<typeof verificationSchema>>({system:verifierSystem,data:{topic:post.topic,selectedSourceIds:post.sourceIds,units:claimUnits(post),sources:promptSources(evidence)},schema:verificationSchema,purpose:'verify'});
+    const system=evidence.length===1 ? verifierSystem.replace('Check whether the sources actually cover one story and are independent (reject shared-owner, syndicated or exclusively single-release reporting).', 'This is an approved official single-source draft. Check the source covers the story and that the single-source limitation is clear; set sameStory and independent true only if the source is suitable.') : verifierSystem;
+    return this.request<z.infer<typeof verificationSchema>>({system,data:{topic:post.topic,selectedSourceIds:post.sourceIds,units:claimUnits(post),sources:promptSources(evidence)},schema:verificationSchema,purpose:'verify'});
   }
 }
 function promptSources(evidence:Evidence[]) {

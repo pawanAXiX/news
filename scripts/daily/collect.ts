@@ -1,6 +1,6 @@
 import { SaxesParser } from 'saxes';
 import { parse, parseFragment } from 'parse5';
-import { type Feeds, type Item, type Publisher, type Evidence, type Log, approved, isoDate, fresh, normalizeURL, prefixAllowed, logText, MAX_EVIDENCE_CHARS } from './types.ts';
+import { type Feeds, type Item, type Publisher, type Evidence, type Log, approved, isoDate, fresh, normalizeURL, prefixAllowed, logText, sleep, MAX_EVIDENCE_CHARS } from './types.ts';
 import { PoliteClient, endpointScope, errorLabel } from './network.ts';
 import { titleMatches, titleSimilarity } from './story.ts';
 
@@ -73,7 +73,8 @@ export function parsePublisher(xml: string, publisher: Publisher, now: Date): It
     const date = publication ?? isoDate(value(entry,'updated'));
     if (!title || !url || !fresh(date, now)) continue;
     // Discovery-only feeds never contribute excerpt text to AI or evidence.
-    const excerpt = publisher.mode === 'evidence'
+    // Attribution-licensed text must also pass the original article's rights and author checks.
+    const excerpt = publisher.mode === 'evidence' && !publisher.authorCredit
       ? plainText(value(entry,'encoded') || value(entry,'content') || value(entry,'description') || value(entry,'summary')) : undefined;
     out.push({ kind:'publisher', title, url, date, rawDate: publication, region: publisher.region, publisher, excerpt });
   }
@@ -123,7 +124,7 @@ export async function collect(config: Feeds, client: PoliteClient, now: Date, lo
   let succeeded = 0, failed = 0, skipped = 0;
   const run = async (label: string, policy: {enabled:boolean;reviewedOn:string}, task: () => Promise<Item[]>) => {
     if (!approved(policy, now, config.reviewMaxAgeDays)) {
-      skipped++; log(`[skip] ${label}: disabled or terms review expired`); return;
+      skipped++; log(`[skip] ${label}: ${policy.enabled ? 'terms review expired or date is too far in the future' : 'disabled'} (reviewed ${policy.reviewedOn})`); return;
     }
     try {
       const result = await task();
@@ -155,14 +156,25 @@ export async function collect(config: Feeds, client: PoliteClient, now: Date, lo
     return out;
   });
   for (const publisher of config.publishers) await run(`RSS ${logText(publisher.name)}`, publisher, async () => {
+    if (!publisher.feed) throw new Error('No reviewed feed URL');
     const response = await client.get(publisher.feed,endpointScope(publisher.feed),{forAI:publisher.mode==='evidence'});
     return parsePublisher(response.text,publisher,now);
   });
   await run('GDELT Project (https://www.gdeltproject.org/)', gdelt, async () => {
     const url = new URL(gdelt.endpoint);
-    url.search = new URLSearchParams({ query:'(technology OR science OR climate OR business OR sports OR culture OR health OR "artificial intelligence") sourcelang:english', mode:'artlist', format:'json', timespan:'24h', maxrecords:'75', sort:'datedesc' }).toString();
-    const response = await client.get(url.href,endpointScope(url.href));
-    return parseGdelt(JSON.parse(response.text),now);
+    url.search = new URLSearchParams({ query:gdelt.query, mode:'artlist', format:'json', timespan:'24h', maxrecords:'75', sort:'datedesc' }).toString();
+    for (let attempt=0; ; attempt++) {
+      try {
+        const response = await client.get(url.href,endpointScope(url.href));
+        return parseGdelt(JSON.parse(response.text),now);
+      } catch (error) {
+        const code = error instanceof Error ? (error.cause as {code?:string}|undefined)?.code : undefined;
+        if (attempt >= 2 || !['UND_ERR_CONNECT_TIMEOUT','ETIMEDOUT','ECONNRESET','EAI_AGAIN'].includes(code ?? '')) throw error;
+        const delay=1000*2**attempt;
+        log(`[retry] GDELT: ${code}; retrying in ${delay}ms`);
+        await sleep(delay);
+      }
+    }
   });
   // A discovery service grants no article rights. Promote a link only when it
   // matches a separately reviewed publisher's exact article scope. Require the
@@ -203,10 +215,14 @@ function structured(node: HtmlNode): Record<string,unknown>[] {
   }
   return out;
 }
-export function readArticleHTML(html: string): {text:string; title:string; publication?:string} {
+export function readArticleHTML(html: string, requiredNotice?: string): {text:string; title:string; publication?:string; author?:string; licenses:string[]} {
   const doc = parse(html) as HtmlNode;
   const elements = [...walkHTML(doc)];
   const meta = elements.filter(n => n.tagName === 'meta').map(attributes);
+  if (requiredNotice && !elements.some(node =>
+    ['p','div','section'].includes(node.tagName ?? '') &&
+    normalizeText(visibleText(node)).toLowerCase().includes(requiredNotice.toLowerCase())
+  )) throw new Error('Required article license notice is missing');
   if (meta.some(a => /^(robots|googlebot|gptbot|claudebot|copyright|rights)$/i.test(a.name ?? '') && noAI.test(a.content ?? ''))) throw new Error('Article meta tags restrict reuse');
   const ld = structured(doc);
   if (ld.some(row => row.isAccessibleForFree === false || row.isAccessibleForFree === 'false') ||
@@ -228,7 +244,17 @@ export function readArticleHTML(html: string): {text:string; title:string; publi
   if (thirdParty.test(text) || meta.some(a => /^(copyright|rights)$/i.test(a.name ?? '') && thirdParty.test(a.content ?? ''))) throw new Error('Possibly third-party or restricted content');
   const publication = isoDate(meta.find(a => a.property === 'article:published_time' || a.name === 'datePublished')?.content) ??
     ld.map(row => isoDate(row.datePublished)).find(Boolean);
-  return { text, title, publication };
+  const articleLD = ld.filter(row => [row['@type']].flat().some(type => typeof type === 'string' && /(?:Article|BlogPosting)$/.test(type)));
+  const authorNames = articleLD.flatMap(row => [row.author].flat().map(author => typeof author === 'string' ? author : author && typeof author === 'object' && 'name' in author ? author.name : undefined));
+  const metadataAuthors = meta.filter(a => /^(author|article:author)$/i.test(a.name ?? a.property ?? '')).map(a => a.content);
+  const bylineAuthors = articleNodes.flatMap(node => [...walkHTML(node)].filter(n => (attributes(n).rel ?? '').split(/\s+/).includes('author')).map(visibleText));
+  const names = (values:unknown[]) => [...new Set(values.filter(string).map(normalizeText).filter(name => name.length > 1 && name.length <= 150 && !/https?:|@|^(?:staff|admin|editor|guest|anonymous|contributor)$/i.test(name)))];
+  const author = ([authorNames, metadataAuthors, bylineAuthors].map(names).find(group => group.length) ?? []).join(', ');
+  const licenses = [...new Set([
+    ...articleLD.flatMap(row => [row.license].flat()).filter(string),
+    ...elements.filter(n => (attributes(n).rel ?? '').split(/\s+/).includes('license')).map(n => attributes(n).href).filter(string),
+  ])];
+  return { text, title, publication, author: author && author.length <= 500 ? author : undefined, licenses };
 }
 export async function loadEvidence(item: Item, client: PoliteClient, now: Date): Promise<Omit<Evidence,'id'>> {
   const {publisher, url} = item;
@@ -238,11 +264,18 @@ export async function loadEvidence(item: Item, client: PoliteClient, now: Date):
   if (!/(?:text\/html|application\/xhtml\+xml)/i.test(response.contentType)) throw new Error('Source is not an HTML article');
   const canonical = normalizeURL(response.url);
   if (!canonical) throw new Error('Invalid final article URL');
-  const page = readArticleHTML(response.text);
+  const page = readArticleHTML(response.text,publisher.authorCredit?.requiredNotice);
   if (!page.title || !(page.title.toLowerCase()===item.title.toLowerCase() || titleMatches(page.title,item.title) || titleSimilarity(page.title,item.title)>=.7)) throw new Error('Article headline does not match feed entry (possible soft error or unrelated redirect)');
+  let credit: Omit<Evidence,'id'>['credit'];
+  if (publisher.authorCredit) {
+    if (!page.author || !page.publication) throw new Error('Missing confirmed author or publication date for licensed adaptation');
+    const normalizeLicense = (url:string) => url.replace(/^http:/i, 'https:').replace(/\/$/, '');
+    if (page.licenses.some(license => normalizeLicense(license) !== normalizeLicense(publisher.authorCredit!.licenseURL))) throw new Error('Article declares a different license');
+    credit = {author:page.author, licenseURL:publisher.authorCredit.licenseURL};
+  }
   const date = page.publication ?? item.rawDate;
   if (!fresh(date,now)) throw new Error('Missing or stale confirmed publication date');
   if (page.publication && item.rawDate && Math.abs(Date.parse(page.publication)-Date.parse(item.rawDate))>36*60*60*1000) throw new Error('Feed and article publication dates conflict');
   return { title:page.title, name:publisher.name, owner:publisher.owner, url:canonical, date:date!.slice(0,10), text:page.text,
-    feedText:item.excerpt ?? '', region:publisher.region, attribution:publisher.attribution };
+    feedText:item.excerpt ?? '', region:publisher.region, attribution:publisher.attribution, credit };
 }

@@ -6,10 +6,51 @@ import { extractFrontmatter } from '../scripts/check-content.mjs';
 import { fixtureRun, fixtureConfig, fixtureFetcher, jsonFixture, FIXTURE_NOW } from '../scripts/daily/fixtures.ts';
 import { AIClient, AIBudgetError, claimUnits, draftSchema, verifyResult } from '../scripts/daily/ai.ts';
 import { PoliteClient, parseRobots, robotsDecision, endpointScope } from '../scripts/daily/network.ts';
-import { parseXML, readArticleHTML, parseGdelt } from '../scripts/daily/collect.ts';
+import { parseXML, readArticleHTML, parseGdelt, collect } from '../scripts/daily/collect.ts';
 import { clusterItems, hasCopiedRun, hasCopiedSentence, riskReason, independentEvidence, alreadyCovered, knownStories, titleMatches } from '../scripts/daily/story.ts';
 import { feedsSchema, modelsSchema, type Evidence, type Fetcher } from '../scripts/daily/types.ts';
 import { runDaily } from '../scripts/daily/pipeline.ts';
+
+test('single-source drafts require an explicitly marked official publisher and remain drafts', async()=>{
+  const {config}=await fixtureConfig();
+  const publisher={...config.publishers[0],official:true};
+  const draft=await jsonFixture('ai-draft.json');
+  draft.post.sourceIds=['s1'];
+  const verification=await jsonFixture('ai-verification.json');
+  for(const check of verification.checks) for(const claim of check.claims) claim.evidence=[{sourceId:'s1',quote:'opened a shared catalogue for laboratories testing optical instruments'}];
+  const original=await readFile('tests/fixtures/daily/article-a.html','utf8');
+  const articleAHTML=original.replace('</article>','<p>Laboratory teams can examine the accompanying descriptions to understand the reference files and their documented settings. The resource is intended for shared comparisons between research groups using the same materials in a consistent and reproducible way.</p><p>The project documents how the reference collection is organized and identifies the version of each file. The available catalogue contains supporting information so participating teams can compare their procedures and understand the scope of the simulated data.</p></article>');
+  const accepted=await fixtureRun(()=>{},{draft,verification,articleAHTML},{version:1,stories:[]},{publishers:[publisher]});
+  assert.equal(accepted.drafts.length,1);
+  const parsed=postSchema.parse(extractFrontmatter(accepted.drafts[0].markdown).data);
+  assert.equal(parsed.singleSource,true);
+  assert.equal(parsed.draft,true);
+  assert.equal(parsed.sources.length,1);
+  assert.match(accepted.drafts[0].markdown,/Single-source draft/);
+  assert.equal(postSchema.safeParse({...parsed,draft:false}).success,false);
+  assert.equal(postSchema.safeParse({...parsed,singleSource:false}).success,false);
+  const rejected=await fixtureRun(()=>{},{draft,verification},{version:1,stories:[]},{publishers:[{...publisher,official:false}]});
+  assert.equal(rejected.drafts.length,0);
+});
+
+test('GDELT retries a transient robots connection timeout and rechecks robots', async()=>{
+  const {config}=await fixtureConfig();
+  config.discovery.trends.enabled=false;
+  config.discovery.hackerNews.enabled=false;
+  config.publishers=[];
+  const base=await fixtureFetcher();
+  let robots=0;
+  const fetcher:Fetcher=async (input,init)=>{
+    const url=new URL(String(input));
+    if(url.hostname==='api.gdeltproject.org' && url.pathname==='/robots.txt' && ++robots===1) throw new TypeError('fetch failed',{cause:{code:'UND_ERR_CONNECT_TIMEOUT'}});
+    return base(input,init);
+  };
+  const logs:string[]=[];
+  const result=await collect(config,new PoliteClient(fetcher,async()=>{},0),FIXTURE_NOW,line=>logs.push(line));
+  assert.equal(result.failed,0);
+  assert.equal(robots,2);
+  assert.ok(logs.some(line=>line.includes('[retry] GDELT')));
+});
 
 test('full dry run uses saved RSS/Atom, all five regions, HN, GDELT and mocked AI; failure isolation and no writes',async()=>{
   const stateBefore=await readFile('data/seen.json','utf8');
@@ -44,6 +85,120 @@ test('full dry run uses saved RSS/Atom, all five regions, HN, GDELT and mocked A
   assert.ok(!logs.join('\n').includes('synthetic-key'));
   assert.equal(await readFile('data/seen.json','utf8'),stateBefore);
   assert.deepEqual(await readdir('src/content/posts'),postsBefore);
+});
+
+test('unapproved Bing and Yahoo discovery feeds are skipped before any network request',async()=>{
+  const production=feedsSchema.parse(JSON.parse(await readFile('config/feeds.json','utf8')));
+  const candidates=production.publishers.filter(p=>['Bing News','Yahoo News'].includes(p.name));
+  assert.equal(candidates.length,2);
+  for(const source of candidates) {
+    assert.equal(source.enabled,false);
+    assert.equal(source.mode,'discovery');
+    assert.deepEqual(source.articlePrefixes,[]);
+  }
+  const {config}=await fixtureConfig();
+  const requests:string[]=[]; const logs:string[]=[];
+  const result=await fixtureRun(msg=>logs.push(msg),{onRequest:url=>requests.push(url)},
+    {version:1,stories:[]},{publishers:[...config.publishers,...candidates]});
+  assert.equal(result.collected.skipped,2);
+  assert.equal(result.drafts.length,1);
+  assert.ok(logs.some(line=>line.startsWith('[skip] RSS Bing News')));
+  assert.ok(logs.some(line=>line.startsWith('[skip] RSS Yahoo News')));
+  assert.ok(!requests.some(url=>candidates.some(p=>p.feed&&new URL(p.feed).origin===new URL(url).origin)));
+});
+
+test('requested publishers enforce the three reuse categories and skip unapproved sources',async()=>{
+  const production=feedsSchema.parse(JSON.parse(await readFile('config/feeds.json','utf8')));
+  const originalNames=['Global Voices','The Conversation','The New Humanitarian','The Kathmandu Post','OnlineKhabar','Setopati','Nepali Times','The Himalayan Times','Kantipur','Ratopati','The Rising Nepal','TechCrunch','The Verge','Ars Technica'];
+  const requested=production.publishers.filter(p=>originalNames.includes(p.name));
+  assert.equal(requested.length,14);
+  const adaptable=requested.filter(p=>p.reuse==='adapt-with-credit');
+  assert.deepEqual(adaptable.map(p=>p.name),['Global Voices']);
+  assert.equal(adaptable[0].mode,'evidence');
+  assert.ok(adaptable[0].authorCredit);
+  assert.equal(requested.filter(p=>p.reuse==='republish-unchanged').length,2);
+  assert.equal(requested.filter(p=>p.reuse==='facts-links-only').length,11);
+  const prohibited=requested.filter(p=>p.reuse!=='adapt-with-credit');
+  for(const source of prohibited) {
+    assert.equal(source.mode,'discovery');
+    assert.equal(source.enabled,false);
+    assert.equal(feedsSchema.safeParse({...production,publishers:[{...source,mode:'evidence',articlePrefixes:['https://example.com/news/']}]}).success,false);
+  }
+  assert.equal(feedsSchema.safeParse({...production,publishers:[{...adaptable[0],authorCredit:undefined}]}).success,false);
+  assert.equal(feedsSchema.safeParse({...production,publishers:[{...adaptable[0],feed:undefined}]}).success,false);
+  const {config}=await fixtureConfig();
+  const requests:string[]=[];
+  const result=await fixtureRun(()=>{},{onRequest:url=>requests.push(url)},{version:1,stories:[]},{publishers:[...config.publishers,...prohibited]});
+  assert.equal(result.collected.skipped,13);
+  assert.equal(result.drafts.length,1);
+  assert.ok(!requests.some(url=>prohibited.some(p=>p.feed&&new URL(p.feed).origin===new URL(url).origin)));
+  assert.equal(prohibited.find(p=>p.name==='The Kathmandu Post')?.owner,prohibited.find(p=>p.name==='Kantipur')?.owner);
+});
+
+test('licensed adaptation carries verified author and license to the draft, not the model; missing or conflicting credit stops generation',async()=>{
+  const {config}=await fixtureConfig();
+  const licenseURL='https://creativecommons.org/licenses/by/3.0/';
+  const publisher={...config.publishers[1],reuse:'adapt-with-credit' as const,authorCredit:{licenseURL}};
+  const override={publishers:[config.publishers[0],publisher]};
+  const html=await readFile('tests/fixtures/daily/article-b.html','utf8');
+  const credited=html.replace('</head>',`<meta name="author" content="Synthetic Writer"><link rel="license" href="${licenseURL}"></head>`);
+  const result=await fixtureRun(()=>{},{articleBHTML:credited,onRequest:(_url,options)=>{
+    if(options?.method==='POST') assert.ok(!String(options.body).includes('Synthetic Writer'));
+  }},{version:1,stories:[]},override);
+  assert.equal(result.drafts.length,1);
+  const post=postSchema.parse(extractFrontmatter(result.drafts[0].markdown).data);
+  assert.deepEqual(post.sources.find(s=>s.name===publisher.name)?.credit,{author:'Synthetic Writer',licenseURL});
+  for(const articleBHTML of [html,credited.replace(licenseURL,'https://creativecommons.org/licenses/by-nc-nd/4.0/'),credited.replace('2026-12-29T09:15:00Z','')]) {
+    const rejected=await fixtureRun(()=>{},{articleBHTML},{version:1,stories:[]},override);
+    assert.equal(rejected.drafts.length,0);
+    assert.equal(rejected.calls,0);
+  }
+});
+
+test('expanded coverage uses reviewed sources, one broad GDELT request, and shared ownership',async()=>{
+  const production=feedsSchema.parse(JSON.parse(await readFile('config/feeds.json','utf8')));
+  const get=(name:string)=>production.publishers.find(p=>p.name===name)!;
+  const groups=[
+    ['Federal Reserve Board','SEC','European Central Bank'],
+    ['BLS Consumer Price Index','BLS Employment Situation','Bureau of Economic Analysis','Statistics Canada'],
+    ['Chrome for Developers','National Science Foundation'],
+    ['EIA Today in Energy','US Geological Survey','NASA News Releases','NIH News Releases','Our World in Data'],
+  ];
+  for(const names of groups) for(const name of names) {
+    assert.equal(get(name).enabled,true,name);
+    assert.equal(get(name).mode,'evidence',name);
+    assert.ok(get(name).feed&&get(name).articlePrefixes.length,name);
+  }
+  assert.equal(get('Android Developers').mode,'discovery');
+  assert.deepEqual(get('Android Developers').articlePrefixes,[]);
+  assert.equal(get('CFTC').enabled,false);
+  assert.equal(get('BLS Consumer Price Index').owner,get('BLS Employment Situation').owner);
+  assert.equal(get('Bureau of Economic Analysis').owner,get('NIST').owner);
+  assert.equal(get('Chrome for Developers').owner,get('Android Developers').owner);
+  const queries:string[]=[];
+  await fixtureRun(()=>{},{onRequest:url=>{
+    const u=new URL(url);
+    if(u.hostname==='api.gdeltproject.org'&&u.pathname==='/api/v2/doc/doc') queries.push(u.searchParams.get('query')!);
+  }});
+  assert.deepEqual(queries,[production.discovery.gdelt.query]);
+  for(const term of ['gold','silver','stocks','crypto','banking','economy','AI','smartphones','laptops','internet','law','policy','climate','nature','fitness','health','space','Earth','sports','culture']) assert.ok(queries[0].includes(term),term);
+});
+
+test('a conditional CC license notice is mandatory and reference credits use article metadata',async()=>{
+  const {config}=await fixtureConfig();
+  const requiredNotice='the content of this page is licensed under the Creative Commons Attribution 4.0 License';
+  const licenseURL='https://creativecommons.org/licenses/by/4.0/';
+  const publisher={...config.publishers[1],reuse:'adapt-with-credit' as const,authorCredit:{licenseURL,requiredNotice},
+    attribution:{text:'Adapted from Example Journal, {title}, {date}.',url:'https://example.com/license'}};
+  const override={publishers:[config.publishers[0],publisher]};
+  const html=(await readFile('tests/fixtures/daily/article-b.html','utf8')).replace('</head>','<meta name="author" content="Synthetic Writer"></head>');
+  const rejected=await fixtureRun(()=>{},{articleBHTML:html},{version:1,stories:[]},override);
+  assert.equal(rejected.calls,0);
+  assert.equal(rejected.drafts.length,0);
+  const accepted=await fixtureRun(()=>{},{articleBHTML:html.replace('</body>',`<footer><p>Except as otherwise noted, ${requiredNotice}.</p></footer></body>`)},{version:1,stories:[]},override);
+  assert.equal(accepted.drafts.length,1);
+  assert.ok(accepted.drafts[0].markdown.includes('Adapted from Example Journal, Research teams gain access to Aurora calibration archive, 2026-12-29.'));
+  assert.ok(!accepted.drafts[0].markdown.includes('{title}'));
 });
 
 test('seen records and existing Markdown source URLs/titles prevent repeat coverage',async()=>{
