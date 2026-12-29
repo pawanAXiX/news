@@ -1,0 +1,43 @@
+# Publisher inventory
+
+Snapshot: 2026-12-29 UTC. Review expiry is calculated at run time using `reviewMaxAgeDays` (90 days); a future date more than one day ahead is also ineligible. Enabled status does not establish that a feed or article passes runtime checks.
+
+| Publisher | Enabled | Mode | Owner group | Approved article prefixes | Reviewed | Terms |
+| --- | --- | --- | --- | --- | --- | --- |
+| NIST | Yes | evidence | `us-department-of-commerce` | `https://www.nist.gov/news-events/news/` | 2026-12-29 | [Terms 1](https://www.nist.gov/pao/nist-rss-feeds)<br>[Terms 2](https://www.nist.gov/copyrights-disclaimers) |
+| NOAA | Yes | evidence | `us-department-of-commerce` | `https://www.noaa.gov/news/`<br>`https://www.noaa.gov/news-release/`<br>`https://www.noaa.gov/news-releases/` | 2026-12-29 | [Terms 1](https://www.noaa.gov/rss-feeds)<br>[Terms 2](https://www.noaa.gov/office-education/outreach-communication/faq)<br>[Terms 3](https://library.noaa.gov/blogs/news-research-highlights/question-of-the-quarter-noaacopyright) |
+| GOV.UK | Yes | evidence | `uk-government` | `https://www.gov.uk/government/news/` | 2026-12-29 | [Terms 1](https://www.gov.uk/help/terms-conditions)<br>[Terms 2](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) |
+| Bing News | No | discovery | `microsoft` | — | 2026-12-29 | [Terms 1](https://www.microsoft.com/en-us/servicesagreement)<br>[Terms 2](https://learn.microsoft.com/en-us/lifecycle/announcements/bing-search-api-retirement/) |
+| Yahoo News | No | discovery | `yahoo` | — | 2026-12-29 | [Terms 1](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html)<br>[Terms 2](https://legal.yahoo.com/in/en/yahoo/terms/otos/index.html) |
+| Global Voices | Yes | evidence | `global-voices` | `https://globalvoices.org/2026/`<br>`https://globalvoices.org/2027/` | 2026-12-29 | [Terms 1](https://globalvoices.org/about/global-voices-attribution-policy/)<br>[Terms 2](https://globalvoices.org/feeds/)<br>[Terms 3](https://globalvoices.org/about/global-voices-policy-on-ai/)<br>[Terms 4](https://creativecommons.org/licenses/by/3.0/) |
+| The Conversation | No | discovery | `the-conversation` | — | 2026-12-29 | [Terms 1](https://theconversation.com/uk/republishing-guidelines)<br>[Terms 2](https://theconversation.com/global/feeds) |
+| The New Humanitarian | No | discovery | `the-new-humanitarian` | — | 2026-12-29 | [Terms 1](https://www.thenewhumanitarian.org/republish)<br>[Terms 2](https://www.thenewhumanitarian.org/content/rss-feeds) |
+| The Kathmandu Post | No | discovery | `kantipur-publications` | — | 2026-12-29 | [Terms 1](https://new.kathmandupost.com/termsofservice) |
+| OnlineKhabar | No | discovery | `onlinekhabar` | — | 2026-12-29 | [Terms 1](https://english.onlinekhabar.com/terms-to-use)<br>[Terms 2](https://www.onlinekhabar.com/) |
+| Setopati | No | discovery | `setopati` | — | 2026-12-29 | [Terms 1](https://www.setopati.com/pages/terms-and-conditions)<br>[Terms 2](https://www.setopati.com/) |
+| Nepali Times | No | discovery | `nepali-times` | — | 2026-12-29 | [Terms 1](https://nepalitimes.com/terms) |
+| The Himalayan Times | No | discovery | `the-himalayan-times` | — | 2026-12-29 | [Terms 1](https://www.thehimalayantimes.com/rss)<br>[Terms 2](https://thehimalayantimes.com/contact-us) |
+| Kantipur | No | discovery | `kantipur-publications` | — | 2026-12-29 | [Terms 1](https://new.kathmandupost.com/termsofservice)<br>[Terms 2](https://ekantipur.com/) |
+| Ratopati | No | discovery | `ratopati` | — | 2026-12-29 | [Terms 1](https://www.ratopati.com/)<br>[Terms 2](https://english.ratopati.com/) |
+| The Rising Nepal | No | discovery | `gorkhapatra-corporation` | — | 2026-12-29 | [Terms 1](https://www.risingnepaldaily.com/news-search) |
+| TechCrunch | No | discovery | `techcrunch` | — | 2026-12-29 | [Terms 1](https://techcrunch.com/rss-terms-of-use/) |
+| The Verge | No | discovery | `pmx` | — | 2026-12-29 | [Terms 1](https://corp.voxmedia.com/licensing/)<br>[Terms 2](https://www.theverge.com/) |
+| Ars Technica | No | discovery | `conde-nast` | — | 2026-12-29 | [Terms 1](https://arstechnica.com/rss-feeds/)<br>[Terms 2](https://www.condenast.com/user-agreement) |
+| Federal Reserve Board | Yes | evidence | `federal-reserve-board` | `https://www.federalreserve.gov/newsevents/pressreleases/` | 2026-12-29 | [Terms 1](https://www.federalreserve.gov/feeds/feeds.htm)<br>[Terms 2](https://www.federalreserve.gov/disclaimer.htm) |
+| SEC | Yes | evidence | `us-securities-and-exchange-commission` | `https://www.sec.gov/newsroom/press-releases/`<br>`https://www.sec.gov/news/press-release/` | 2026-12-29 | [Terms 1](https://www.sec.gov/about/rss-feeds)<br>[Terms 2](https://www.sec.gov/newsroom/press-releases)<br>[Terms 3](https://www.usa.gov/government-copyright) |
+| BLS Consumer Price Index | Yes | evidence | `us-department-of-labor` | `https://www.bls.gov/news.release/` | 2026-12-29 | [Terms 1](https://www.bls.gov/feed/)<br>[Terms 2](https://www.bls.gov/opub/copyright-information.htm) |
+| BLS Employment Situation | Yes | evidence | `us-department-of-labor` | `https://www.bls.gov/news.release/` | 2026-12-29 | [Terms 1](https://www.bls.gov/feed/)<br>[Terms 2](https://www.bls.gov/opub/copyright-information.htm) |
+| Bureau of Economic Analysis | Yes | evidence | `us-department-of-commerce` | `https://www.bea.gov/news/`<br>`https://bea.gov/news/` | 2026-12-29 | [Terms 1](https://www.bea.gov/about/policies-and-information/linking)<br>[Terms 2](https://www.bea.gov/help/faq/145) |
+| European Central Bank | Yes | evidence | `european-central-bank` | `https://www.ecb.europa.eu/press/pr/date/` | 2026-12-29 | [Terms 1](https://www.ecb.europa.eu/home/html/rss.en.html)<br>[Terms 2](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) |
+| Statistics Canada | Yes | evidence | `statistics-canada` | `https://www150.statcan.gc.ca/n1/daily-quotidien/` | 2026-12-29 | [Terms 1](https://www.statcan.gc.ca/en/sc/rss)<br>[Terms 2](https://www.statcan.gc.ca/en/terms-conditions/open-licence) |
+| EIA Today in Energy | Yes | evidence | `us-department-of-energy` | `https://www.eia.gov/todayinenergy/` | 2026-12-29 | [Terms 1](https://www.eia.gov/tools/rssfeeds/)<br>[Terms 2](https://www.eia.gov/todayinEnergy/about.php) |
+| NASA News Releases | Yes | evidence | `nasa` | `https://www.nasa.gov/news-release/` | 2026-12-29 | [Terms 1](https://www.nasa.gov/rss-feeds/)<br>[Terms 2](https://www.nasa.gov/nasa-brand-center/images-and-media/)<br>[Terms 3](https://www.usa.gov/government-copyright) |
+| US Geological Survey | Yes | evidence | `us-department-of-interior` | `https://www.usgs.gov/news/national-news-release/`<br>`https://www.usgs.gov/news/state-news-release/`<br>`https://www.usgs.gov/news/featured-story/` | 2026-12-29 | [Terms 1](https://www.usgs.gov/news/news-releases/national-news-releases)<br>[Terms 2](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) |
+| NIH News Releases | Yes | evidence | `us-department-of-health-and-human-services` | `https://www.nih.gov/news-events/news-releases/` | 2026-12-29 | [Terms 1](https://www.nih.gov/news-events/news-releases)<br>[Terms 2](https://www.nih.gov/about-nih/frequently-asked-questions) |
+| National Science Foundation | Yes | evidence | `us-national-science-foundation` | `https://www.nsf.gov/news/`<br>`https://www.nsf.gov/science-matters/` | 2026-12-29 | [Terms 1](https://www.nsf.gov/rss)<br>[Terms 2](https://www.nsf.gov/policies/digital) |
+| Chrome for Developers | Yes | evidence | `alphabet` | `https://developer.chrome.com/blog/` | 2026-12-29 | [Terms 1](https://developer.chrome.com/feeds)<br>[Terms 2](https://developers.google.com/terms/site-policies)<br>[Terms 3](https://creativecommons.org/licenses/by/4.0/) |
+| Android Developers | Yes | discovery | `alphabet` | — | 2026-12-29 | [Terms 1](https://developer.android.com/blog)<br>[Terms 2](https://developers.google.com/terms/site-policies)<br>[Terms 3](https://policies.google.com/terms) |
+| Our World in Data | Yes | evidence | `our-world-in-data` | `https://ourworldindata.org/data-insights/` | 2026-12-29 | [Terms 1](https://ourworldindata.org/faqs)<br>[Terms 2](https://creativecommons.org/licenses/by/4.0/) |
+| CFTC | No | discovery | `us-commodity-futures-trading-commission` | — | 2026-12-29 | [Terms 1](https://www.cftc.gov/RSS/index.htm)<br>[Terms 2](https://www.cftc.gov/WebPolicy/index.htm) |
+
+Discovery services are configured separately in `config/feeds.json`. Disabled publishers are skipped, regardless of their review date. The runtime log reports expired or disabled reviews for the actual run time.
