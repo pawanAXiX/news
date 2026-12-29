@@ -1,4 +1,4 @@
-import { readFile, writeFile, open, rename, unlink, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, open, rename, unlink, mkdir, appendFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
@@ -10,6 +10,11 @@ import { runDaily, type Draft } from './daily/pipeline.ts';
 
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const loadJSON=async(path:string)=>JSON.parse(await readFile(path,'utf8'));
+async function automationFailure(message:string):Promise<never> {
+  // Only call with fixed, non-secret diagnostics, never raw provider errors.
+  if(process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT,'error='+message+'\n');
+  throw new Error(message);
+}
 async function storeDraft(draft:Draft,seen:Seen) {
   const dest=join(ROOT,'src/content/posts',draft.slug+'.md');
   const state=join(ROOT,'data/seen.json');
@@ -60,7 +65,17 @@ export async function main(argv=process.argv.slice(2)) {
     const existing=await readPosts(join(ROOT,'src/content/posts'));
     const ai=new AIClient(models,process.env,{log:console.log});
     console.log('[terms] Only reviewed, unexpired endpoints; robots.txt checked before each origin. GDELT metadata credited to https://www.gdeltproject.org/.');
-    await runDaily({config,client:new PoliteClient(),ai,now:new Date(),seen,existing,dryRun,log:console.log,save:dryRun?undefined:storeDraft});
+    let persistenceError=false;
+    const result=await runDaily({config,client:new PoliteClient(),ai,now:new Date(),seen,existing,dryRun,log:console.log,save:dryRun?undefined:async (draft,next)=>{
+      try { await storeDraft(draft,next); } catch(error) { persistenceError=true; throw error; }
+    }});
+    if(persistenceError) await automationFailure('A draft or seen-state file could not be saved.');
+    // In automation distinguish a full source/provider outage from a normal
+    // successful run that simply finds no eligible story.
+    if(process.env.CI==='true'&&!dryRun) {
+      if(result.collected.succeeded===0) await automationFailure('No configured collection source succeeded; check source availability and terms review dates.');
+      if(!result.drafts.length&&ai.allProvidersUnavailable) await automationFailure('All configured AI providers became unavailable; check model IDs, API keys and quota.');
+    }
   } finally {
     if(lock) {
       await lock.close();

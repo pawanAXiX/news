@@ -107,6 +107,10 @@ export class AIClient {
   }
   get remaining() { return this.limit-this.calls; }
   get available() { return Object.values(this.keys).some(Boolean); }
+  get allProvidersUnavailable() {
+    const configured=(['gemini','groq','openrouter'] as const).filter(provider=>this.keys[provider]);
+    return configured.length>0 && configured.every(provider=>this.unavailable.has(provider));
+  }
   async request<T>(input:AIInput):Promise<T> {
     const schema=JSON.stringify(z.toJSONSchema(input.schema));
     const system=input.system+'\nJSON schema: '+schema;

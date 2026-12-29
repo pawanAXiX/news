@@ -76,7 +76,7 @@ Topics are fixed in `config/topics.json`. Listings use 12 posts per page, newest
 | Setting | Value |
 | --- | --- |
 | Framework preset | Astro |
-| Production branch | Your chosen production branch |
+| Production branch | `main` (required for the automation below) |
 | Root directory | Repository root |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
@@ -159,6 +159,161 @@ publishers; do not broaden access merely to produce a daily quota.
 The generator writes a new Markdown file under `src/content/posts/` with no
 overwrite and then atomically replaces `data/seen.json`. Both should be tracked
 in Git. It uses a lock (`data/.daily.lock`) for write runs; if a crash leaves a
-stale lock, confirm no daily process is running before removing it. The tool
-does not publish, commit, push or deploy automatically. A cron job, if desired,
-should execute from the repository with Node 24 and the appropriate keys.
+stale lock, confirm no daily process is running before removing it. The CLI itself does not publish, commit, push or deploy. The GitHub Actions workflow described below runs it and opens a review PR.
+
+## GitHub Actions automation
+
+### One-time setup
+
+1. **Use `main` as the production and default GitHub branch.** The original
+   repository used `master`; if that is still the case, rename the branch in
+   GitHub (or create `main` from it and change the default branch), then update
+   your local tracking branch and Cloudflare Pages production branch. Verify
+   the branch at GitHub before changing it. Both workflows are deliberately
+   restricted to `main`; scheduled runs on another default branch will not
+   generate PRs. Commit these workflow files to the default branch to enable
+   scheduling.
+2. In the repository's **Settings → Actions → General**, enable GitHub Actions
+   and **Allow GitHub Actions to create and approve pull requests**. This
+   setting is needed to create PRs; the workflow never approves or merges one.
+   Keep default workflow token permissions restricted; the YAML grants the
+   specific permissions each job needs. No personal access token is required.
+   Enable GitHub Issues in repository settings for failure reporting.
+3. In **Settings → Secrets and variables → Actions → Repository secrets**,
+   add at least one of these:
+
+   | Secret | Purpose |
+   | --- | --- |
+   | `GEMINI_API_KEY` | Google Gemini draft writer / verifier |
+   | `GROQ_API_KEY` | Groq fallback |
+   | `OPENROUTER_API_KEY` | OpenRouter free-model fallback |
+
+   Providers are tried in the order listed, with the model IDs in
+   `config/models.json`. Configure all desired fallbacks and verify model
+   availability, quotas and billing limits before enabling the schedule.
+   Missing keys are skipped locally, but the scheduled job requires at least
+   one. Do not put real keys in `.env.example`, Git, workflow YAML, PRs or
+   screenshots. The workflow passes these secrets only to the generation step;
+   the build and tests do not need them. GitHub provides the short-lived
+   `GITHUB_TOKEN` automatically.
+4. Confirm the Git-connected Cloudflare Pages setup above builds `main` and
+   serves `https://news.pawanregmi.com.np` publicly. Protect `main` using
+   GitHub branch rules (require PR review and prevent direct pushes and
+   force-pushes), and leave auto-merge disabled. Cloudflare deployment is
+   independent of GitHub Actions; no Cloudflare API token is needed here.
+5. Run `npm run daily -- --dry-run --fixtures` locally, then a live dry run
+   with keys and reviewed sources. In GitHub, select **Actions → Daily news
+   drafts → Run workflow → main → Run workflow** to test the real automation.
+   This can consume provider quota. Review the logs and any generated PR.
+
+The [GitHub Actions settings documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)
+explains the PR permission setting. Organization/enterprise restrictions may
+override it.
+
+### Daily scheduling and review
+
+`.github/workflows/daily.yml` runs at **02:15 UTC (08:00 Nepal time)** each
+day and supports manual dispatch on `main`. GitHub cron schedules can be
+delayed. It uses a concurrency group (no overlapping active daily runs),
+a 60-minute job timeout, locked npm dependencies, and official actions pinned
+to full commit SHAs. After `npm run daily`, it runs `npm run build`, installs
+Chromium, and runs `npm test`, including content/link, unit and accessibility
+checks.
+
+- **No qualifying posts:** all checks still run. A clean workspace ends
+  successfully without a commit or PR.
+- **New drafts and passing checks:** only new Markdown draft files and
+  `data/seen.json` are committed to a unique
+  `automation/daily-<run-id>-<attempt>` branch. The PR targets `main` and
+  contains every draft's complete Markdown, source names, URLs and dates, the
+  checks that passed, and a link to the Actions run. No direct push to `main`,
+  approval, auto-merge or automatic publication is performed.
+- **Failure:** a failed generation, build, test or PR operation fails the job.
+  Absence of any configured provider key, complete collection outage or complete configured
+  provider outage without drafts also fails automation. Individual unavailable
+  sources and ordinary editorial rejections remain acceptable; no content is
+  preferable to unsafe or insufficiently supported content.
+
+Open the PR and read the text against the original sources, confirm permissions
+and source independence, correct anything necessary and set the actual dates.
+For each approved article, explicitly change `draft: true` to `draft: false`
+on that PR branch. Re-run the build and full tests on the final proposed
+content (the generation checks were run before your review edits). Then merge
+the PR manually. Merging drafts unchanged does **not** publish them.
+
+Review/close pending daily PRs promptly. New runs start from the current
+`main`, so unmerged drafts are not in its duplicate history. If multiple
+review PRs accumulate, check for duplicate stories and reconcile
+`data/seen.json` conflicts before merging. If PR creation fails after the
+branch was pushed, inspect the branch and either open its PR manually after
+checks or delete the unused branch before retrying.
+
+### IndexNow after publication
+
+`.github/workflows/indexnow.yml` reacts to pushes to `main`, including manual
+PR merges. It compares all published article URLs from the exact previous
+and resulting commits, so it handles merge commits, squash merges, rebase
+merges, new posts and previously drafted posts becoming public. It does not
+submit unchanged URLs, drafts, deleted articles, topic pages or the entire
+sitemap. A change of an article's canonical topic/slug creates a new URL and
+that new URL is eligible. Initial creation of the `main` branch is skipped;
+force-pushes fail safely because they may rewrite history.
+
+When there are new article URLs, the workflow waits up to 30 minutes,
+checking every 30 seconds for HTTP 200 from the public site without following
+redirects. It also checks the returned HTML is an indexable article with the
+expected canonical URL, and that the public IndexNow key file returns its
+correct value. Only after every check passes does it send the new URLs to
+`https://api.indexnow.org/indexnow`. HTTP 200 and 202 are accepted per the
+[IndexNow protocol](https://www.indexnow.org/documentation); acceptance does
+not guarantee indexing. If there are no new URLs, it exits without a request.
+
+The verification file (`public/200f290724f0400481342408ebb2e910.txt`) is copied
+by Astro to the site root. It is deliberately public, not an API credential
+that needs storing in GitHub Secrets. For a key rotation, change both the
+public filename and contents, the key constant in `scripts/indexnow.mjs`,
+and the corresponding test, then merge and deploy the change.
+
+### Failures, retries and pausing
+
+Both workflows update the same open GitHub issue, **News automation failure**,
+with the failed step, Actions run/attempt link, and available safe diagnostic
+details. If no such issue is open, the workflow creates one. Do not rename it
+while troubleshooting. Fix the problem and close the issue when resolved.
+If permissions prevent issue creation, the workflow still fails and its logs
+are available under Actions; enable Issues and check organization restrictions.
+
+- For a daily failure, check source terms-review dates, model configuration,
+  quotas, secrets and build/test output. Retry from Actions after fixing.
+- For an IndexNow failure, first check the Cloudflare Pages production
+  deployment and the actual public article/key URLs. Re-run the **original**
+  failed Actions run after fixing the problem; a later unrelated merge has a
+  different before/after commit range and will not automatically resubmit
+  older URLs. A retry can resend URLs previously accepted by IndexNow.
+- To pause generation, go to **Actions → Daily news drafts → … → Disable
+  workflow**. To pause IndexNow notifications, disable **Index newly published
+  posts** separately. Cancel any active runs if desired. Pausing Actions does
+  not pause Cloudflare Pages deployment or publish/unpublish content. Re-enable
+  the workflow in the same menu when ready. Merges made while IndexNow is
+  disabled are not automatically backfilled.
+
+### Correcting or removing an article
+
+1. Create a branch and edit the relevant Markdown file under
+   `src/content/posts/`. Correct the article, its sources and any affected
+   summary/description/conclusion. Keep its slug and topic stable to preserve
+   the public URL unless a URL change is necessary.
+2. For a published correction, set `updated` to the actual modification date,
+   retain the original publication date, and add a correction note when
+   warranted by the editorial policy. For withdrawal, set `draft: true` or
+   delete the Markdown file. Do not remove its record from `data/seen.json`
+   unless you intentionally want the generator to consider that story again.
+3. Run `npm run build` and `npm test`, review the result and merge a PR to
+   `main`. Cloudflare Pages will rebuild; a withdrawn article disappears from
+   public routes, feeds, listings and sitemap. Verify the public URL after
+   deployment. A deleted or unpublished URL should return HTTP 404.
+4. The automatic IndexNow workflow deliberately submits only newly published
+   URLs, not corrections at the same URL or deleted URLs. For those cases,
+   use the relevant search engine's webmaster tools or manually notify
+   IndexNow if appropriate. Removing content does not guarantee immediate
+   removal from search-engine caches or third-party copies.

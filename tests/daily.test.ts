@@ -175,6 +175,7 @@ test('OpenRouter fallback only uses the configured free variant; hard cap counts
   }) as Fetcher;
   const ai=new AIClient(models,{GEMINI_API_KEY:'mock',GROQ_API_KEY:'mock',OPENROUTER_API_KEY:'mock'},{fetcher,pause:async()=>{},log:()=>{}});
   await ai.draft([]);
+  assert.equal(ai.allProvidersUnavailable,false);
   assert.equal(requests,4);
   for(let i=0;i<16;i++) await ai.draft([]);
   assert.equal(ai.calls,20);
@@ -264,4 +265,13 @@ test('even with three viable independent clusters, persistence receives only two
   assert.equal(result.drafts.length,2,logs.join('\n'));
   assert.equal(saved.length,2);
   assert.equal(result.calls,4);
+});
+
+test('a complete configured AI provider outage is distinguishable from an ordinary editorial skip',async()=>{
+  const {models}=await fixtureConfig();
+  const fetcher=(async()=>new Response(null,{status:401})) as Fetcher;
+  const ai=new AIClient(models,{GEMINI_API_KEY:'mock',GROQ_API_KEY:'mock'},{fetcher,pause:async()=>{},log:()=>{}});
+  assert.equal(ai.allProvidersUnavailable,false);
+  await assert.rejects(ai.draft([]),/No AI provider/);
+  assert.equal(ai.allProvidersUnavailable,true);
 });

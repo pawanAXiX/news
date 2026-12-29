@@ -1,0 +1,74 @@
+name: Index newly published posts
+
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  index:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # A separate group per push: do not cancel or coalesce different merges.
+    concurrency:
+      group: news-indexnow-${{ github.sha }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    outputs:
+      error: ${{ steps.submit.outputs.error }}
+    steps:
+      - name: Check out merged commit and its history
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Detect new URLs, wait for deployment and submit to IndexNow
+        id: submit
+        timeout-minutes: 35
+        run: node scripts/indexnow.mjs
+
+  report-failure:
+    needs: index
+    if: always() && needs.index.result == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    concurrency:
+      group: news-automation-failure-issue
+      cancel-in-progress: false
+    steps:
+      - name: Open or update automation failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILURE_DETAIL: ${{ needs.index.outputs.error }}
+        run: |
+          title="News automation failure"
+          failed="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[].steps[]? | select(.conclusion == "failure" or .conclusion == "timed_out") | .name' || true)"
+          body="$(printf 'Workflow: %s\n\nFailed step(s):\n%s\n\nDetails: %s\n\nRun: %s/%s/actions/runs/%s (attempt %s)\n\nCheck Cloudflare Pages deployment and IndexNow, fix the cause, then rerun this failed workflow.\n' \
+            "$GITHUB_WORKFLOW" "${failed:-IndexNow job failed; see run for details.}" "${FAILURE_DETAIL:-See the failed step logs.}" \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT")"
+          issues="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number,title \
+            --jq '.[] | select(.title == "News automation failure") | .number')"
+          issue="${issues%%$'\n'*}"
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi

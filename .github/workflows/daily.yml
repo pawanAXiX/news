@@ -1,0 +1,122 @@
+name: Daily news drafts
+
+on:
+  schedule:
+    - cron: "15 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: daily-news-drafts
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    # Scheduled workflows run on the default branch; do not run from other refs.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      error: ${{ steps.generate.outputs.error }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Generate daily drafts (requires at least one AI key)
+        id: generate
+        timeout-minutes: 40
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [[ -z "${GEMINI_API_KEY//[[:space:]]/}" && -z "${GROQ_API_KEY//[[:space:]]/}" && -z "${OPENROUTER_API_KEY//[[:space:]]/}" ]]; then
+            echo "Configure at least one AI provider in repository Actions secrets."
+            echo "error=No AI provider API key is configured." >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          # Treat all source/model log text as data, not runner commands.
+          marker="$(cat /proc/sys/kernel/random/uuid)"
+          echo "::stop-commands::$marker"
+          result=0
+          npm run daily || result=$?
+          echo "::$marker::"
+          exit "$result"
+
+      - name: Build site
+        run: npm run build
+
+      - name: Install Chromium for accessibility tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Run all tests
+        run: npm test
+
+      - name: Check new drafts and prepare PR description
+        id: drafts
+        run: node scripts/daily-pr.mjs
+
+      - name: Commit new drafts and open review PR
+        if: steps.drafts.outputs.has_posts == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          POST_COUNT: ${{ steps.drafts.outputs.count }}
+        run: |
+          branch="automation/daily-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -- src/content/posts data/seen.json
+          git commit -m "Draft daily news posts"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "Daily news: $POST_COUNT draft(s) for review" \
+            --body-file "$RUNNER_TEMP/daily-pr.md"
+
+  report-failure:
+    needs: daily
+    if: always() && needs.daily.result == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    concurrency:
+      group: news-automation-failure-issue
+      cancel-in-progress: false
+    steps:
+      - name: Open or update automation failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILURE_DETAIL: ${{ needs.daily.outputs.error }}
+        run: |
+          title="News automation failure"
+          failed="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[].steps[]? | select(.conclusion == "failure" or .conclusion == "timed_out") | .name' || true)"
+          body="$(printf 'Workflow: %s\n\nFailed step(s):\n%s\n\nDetails: %s\n\nRun: %s/%s/actions/runs/%s (attempt %s)\n\nInspect the failed step for details, fix the cause and rerun. No automatic merge was performed.\n' \
+            "$GITHUB_WORKFLOW" "${failed:-Daily job failed; see run for details.}" "${FAILURE_DETAIL:-See the failed step logs.}" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT")"
+          issues="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number,title \
+            --jq '.[] | select(.title == "News automation failure") | .number')"
+          issue="${issues%%$'\n'*}"
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
