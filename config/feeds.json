@@ -19,6 +19,7 @@
     "gdelt": {
       "enabled": true,
       "endpoint": "https://api.gdeltproject.org/api/v2/doc/doc",
+      "query": "(gold OR silver OR stocks OR crypto OR banking OR economy OR inflation OR AI OR technology OR smartphones OR laptops OR internet OR law OR policy OR climate OR nature OR fitness OR health OR space OR Earth OR sports OR culture) sourcelang:english",
       "reviewedOn": "2026-12-29",
       "termsUrls": ["https://www.gdeltproject.org/about.html", "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/"],
       "permissionNote": "Open research data, citation and link required. Use the DOC API article list only, one request per run; third-party article rights are not granted."
@@ -64,6 +65,538 @@
         "text": "Contains public sector information licensed under the Open Government Licence v3.0.",
         "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
       }
+    },
+    {
+      "enabled": false,
+      "name": "Bing News",
+      "owner": "microsoft",
+      "region": "US",
+      "feed": "https://www.bing.com/news/search?q=technology&format=rss",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": ["https://www.microsoft.com/en-us/servicesagreement", "https://learn.microsoft.com/en-us/lifecycle/announcements/bing-search-api-retirement/"],
+      "permissionNote": "Not approved: Bing/MSN consumer materials have personal noncommercial use restrictions. This RSS endpoint is not a supported news API and was not live-verified. Leave disabled pending authorization for automated publishing discovery and endpoint verification; never use aggregator text as evidence."
+    },
+    {
+      "enabled": false,
+      "name": "Yahoo News",
+      "owner": "yahoo",
+      "region": "US",
+      "feed": "https://news.yahoo.com/rss/topstories",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": ["https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html", "https://legal.yahoo.com/in/en/yahoo/terms/otos/index.html"],
+      "permissionNote": "Not approved: Yahoo RSS terms authorize unmodified attributed display, not automated editorial generation. This endpoint was not live-verified. Leave disabled pending authorization for automated publishing discovery and endpoint verification; Yahoo-hosted syndicated articles are not independent evidence."
+    },
+    {
+      "enabled": true,
+      "name": "Global Voices",
+      "owner": "global-voices",
+      "feed": "https://globalvoices.org/feed/",
+      "articlePrefixes": [
+        "https://globalvoices.org/2026/",
+        "https://globalvoices.org/2027/"
+      ],
+      "mode": "evidence",
+      "reuse": "adapt-with-credit",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://globalvoices.org/about/global-voices-attribution-policy/",
+        "https://globalvoices.org/feeds/",
+        "https://globalvoices.org/about/global-voices-policy-on-ai/",
+        "https://creativecommons.org/licenses/by/3.0/"
+      ],
+      "permissionNote": "First-party text under CC BY 3.0 may be adapted with author credit, original source link, licence and indication of changes. Skip other rights and missing author/date. Official RSS listed; recent external feed monitor reported availability, but direct live check unavailable. Runtime checks still required.",
+      "authorCredit": {
+        "licenseURL": "https://creativecommons.org/licenses/by/3.0/"
+      }
+    },
+    {
+      "enabled": false,
+      "name": "The Conversation",
+      "owner": "the-conversation",
+      "feed": "https://theconversation.com/global/articles.atom",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "republish-unchanged",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://theconversation.com/uk/republishing-guidelines",
+        "https://theconversation.com/global/feeds"
+      ],
+      "permissionNote": "Unchanged-only republication requires byline, original link, tracking counter and applicable edition terms; commercial use may require licensing. No automated rewriting or republication in this project. Direct feed check unavailable."
+    },
+    {
+      "enabled": false,
+      "name": "The New Humanitarian",
+      "owner": "the-new-humanitarian",
+      "feed": "https://www.thenewhumanitarian.org/rss/all.xml",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "republish-unchanged",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.thenewhumanitarian.org/republish",
+        "https://www.thenewhumanitarian.org/content/rss-feeds"
+      ],
+      "permissionNote": "Only marked articles under CC BY-NC-ND 4.0, non-commercial, supplied HTML, tracking pixel, credit and original canonical URL. No scraping or republication through this generator. HTTPS feed not live-verified."
+    },
+    {
+      "enabled": false,
+      "name": "The Kathmandu Post",
+      "owner": "kantipur-publications",
+      "region": "NP",
+      "feed": "https://kathmandupost.com/rss",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://new.kathmandupost.com/termsofservice"
+      ],
+      "permissionNote": "RSS returned content, but Kantipur terms restrict automated access. Do not automatically retrieve or summarize until permission is established. Share owner with Kantipur."
+    },
+    {
+      "enabled": false,
+      "name": "OnlineKhabar",
+      "owner": "onlinekhabar",
+      "region": "NP",
+      "feed": "https://www.onlinekhabar.com/feed",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://english.onlinekhabar.com/terms-to-use",
+        "https://www.onlinekhabar.com/"
+      ],
+      "permissionNote": "English terms apply to the English site; no automated publishing permission for the Nepali feed verified. Feed not live-verified."
+    },
+    {
+      "enabled": false,
+      "name": "Setopati",
+      "owner": "setopati",
+      "region": "NP",
+      "feed": "https://www.setopati.com/feed",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.setopati.com/pages/terms-and-conditions",
+        "https://www.setopati.com/"
+      ],
+      "permissionNote": "Automated discovery or publishing permission not verified; supplied feed not live-verified. Facts and links only, no article ingestion."
+    },
+    {
+      "enabled": false,
+      "name": "Nepali Times",
+      "owner": "nepali-times",
+      "region": "NP",
+      "feed": "https://nepalitimes.com/feed/",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://nepalitimes.com/terms"
+      ],
+      "permissionNote": "Terms restrict automated data mining, robots and scraping. Supplied feed not live-verified. Leave disabled without permission."
+    },
+    {
+      "enabled": false,
+      "name": "The Himalayan Times",
+      "owner": "the-himalayan-times",
+      "region": "NP",
+      "feed": "https://www.thehimalayantimes.com/rssFeed/31",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.thehimalayantimes.com/rss",
+        "https://thehimalayantimes.com/contact-us"
+      ],
+      "permissionNote": "Official RSS directory lists reader feeds; example environment feed not live-verified. Automated publishing discovery permission not confirmed."
+    },
+    {
+      "enabled": false,
+      "name": "Kantipur",
+      "owner": "kantipur-publications",
+      "region": "NP",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://new.kathmandupost.com/termsofservice",
+        "https://ekantipur.com/"
+      ],
+      "permissionNote": "Kantipur terms restrict automated access; same owner as The Kathmandu Post. No verified feed. Leave disabled without permission."
+    },
+    {
+      "enabled": false,
+      "name": "Ratopati",
+      "owner": "ratopati",
+      "region": "NP",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.ratopati.com/",
+        "https://english.ratopati.com/"
+      ],
+      "permissionNote": "No verified feed or automated reuse permission for Nepali site. English site terms do not establish permission for the Nepali site."
+    },
+    {
+      "enabled": false,
+      "name": "The Rising Nepal",
+      "owner": "gorkhapatra-corporation",
+      "region": "NP",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.risingnepaldaily.com/news-search"
+      ],
+      "permissionNote": "Published by state-owned Gorkhapatra Corporation; state ownership does not establish a public-domain licence. No verified feed or automated reuse permission."
+    },
+    {
+      "enabled": false,
+      "name": "TechCrunch",
+      "owner": "techcrunch",
+      "region": "US",
+      "feed": "https://techcrunch.com/feed/",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://techcrunch.com/rss-terms-of-use/"
+      ],
+      "permissionNote": "RSS terms allow attributed, unmodified display with original links, not automated rewriting. Feed not directly live-verified."
+    },
+    {
+      "enabled": false,
+      "name": "The Verge",
+      "owner": "pmx",
+      "region": "US",
+      "feed": "https://www.theverge.com/rss/index.xml",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://corp.voxmedia.com/licensing/",
+        "https://www.theverge.com/"
+      ],
+      "permissionNote": "Publisher licensing guidance does not establish automated reuse permission. Candidate RSS not live-verified."
+    },
+    {
+      "enabled": false,
+      "name": "Ars Technica",
+      "owner": "conde-nast",
+      "region": "US",
+      "feed": "https://feeds.arstechnica.com/arstechnica/index",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reuse": "facts-links-only",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://arstechnica.com/rss-feeds/",
+        "https://www.condenast.com/user-agreement"
+      ],
+      "permissionNote": "Official RSS directory is available; automated editorial reuse permission not verified and direct feed check unavailable."
+    },
+    {
+      "enabled": true,
+      "name": "Federal Reserve Board",
+      "owner": "federal-reserve-board",
+      "region": "US",
+      "feed": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "articlePrefixes": [
+        "https://www.federalreserve.gov/newsevents/pressreleases/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.federalreserve.gov/feeds/feeds.htm",
+        "https://www.federalreserve.gov/disclaimer.htm"
+      ],
+      "permissionNote": "First-party Board releases in public domain unless marked otherwise. Banking, interest rates and monetary policy; cite Board, exclude third-party content and advice. Official feed; external monitor reported working."
+    },
+    {
+      "enabled": true,
+      "name": "SEC",
+      "owner": "us-securities-and-exchange-commission",
+      "region": "US",
+      "feed": "https://www.sec.gov/news/pressreleases.rss",
+      "articlePrefixes": [
+        "https://www.sec.gov/newsroom/press-releases/",
+        "https://www.sec.gov/news/press-release/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.sec.gov/about/rss-feeds",
+        "https://www.sec.gov/newsroom/press-releases",
+        "https://www.usa.gov/government-copyright"
+      ],
+      "permissionNote": "Official federal agency-authored press releases only; no company filings, third-party statements, enforcement accusations or trading advice. Cite SEC. Official RSS listed and external monitor reports working."
+    },
+    {
+      "enabled": true,
+      "name": "BLS Consumer Price Index",
+      "owner": "us-department-of-labor",
+      "region": "US",
+      "feed": "https://www.bls.gov/feed/cpi.rss",
+      "articlePrefixes": [
+        "https://www.bls.gov/news.release/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.bls.gov/feed/",
+        "https://www.bls.gov/opub/copyright-information.htm"
+      ],
+      "permissionNote": "BLS-authored CPI releases are public domain; cite BLS. Official CPI feed; direct live check unavailable. Do not use third-party content."
+    },
+    {
+      "enabled": true,
+      "name": "BLS Employment Situation",
+      "owner": "us-department-of-labor",
+      "region": "US",
+      "feed": "https://www.bls.gov/feed/empsit.rss",
+      "articlePrefixes": [
+        "https://www.bls.gov/news.release/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.bls.gov/feed/",
+        "https://www.bls.gov/opub/copyright-information.htm"
+      ],
+      "permissionNote": "BLS-authored jobs and wage releases are public domain; cite BLS. Official employment feed; direct live check unavailable. Same ownership as BLS CPI."
+    },
+    {
+      "enabled": true,
+      "name": "Bureau of Economic Analysis",
+      "owner": "us-department-of-commerce",
+      "region": "US",
+      "feed": "https://apps.bea.gov/rss/rss.xml",
+      "articlePrefixes": [
+        "https://www.bea.gov/news/",
+        "https://bea.gov/news/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.bea.gov/about/policies-and-information/linking",
+        "https://www.bea.gov/help/faq/145"
+      ],
+      "permissionNote": "First-party economic releases in public domain absent contrary notice. GDP, trade and income. Cite BEA; exclude third-party content. External monitor reports feed working. Shares Department of Commerce owner with NOAA and NIST."
+    },
+    {
+      "enabled": true,
+      "name": "European Central Bank",
+      "owner": "european-central-bank",
+      "feed": "https://www.ecb.europa.eu/rss/press.html",
+      "articlePrefixes": [
+        "https://www.ecb.europa.eu/press/pr/date/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.ecb.europa.eu/home/html/rss.en.html",
+        "https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html"
+      ],
+      "permissionNote": "Free use of information with accuracy and ECB citation; exclude authored papers, interviews, third-party material and advice. Only institutional press releases; no paid resale. External monitor reports HTTP feed working; HTTPS listed officially."
+    },
+    {
+      "enabled": true,
+      "name": "Statistics Canada",
+      "owner": "statistics-canada",
+      "region": "CA",
+      "feed": "https://www150.statcan.gc.ca/n1/rss/dai-quo/0-eng.atom",
+      "articlePrefixes": [
+        "https://www150.statcan.gc.ca/n1/daily-quotidien/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.statcan.gc.ca/en/sc/rss",
+        "https://www.statcan.gc.ca/en/terms-conditions/open-licence"
+      ],
+      "permissionNote": "Open Licence permits adaptation of non-confidential first-party information with accurate product and reference-date acknowledgment; exclude third-party data. Official Atom feed and external monitor reports working. Human review must confirm reference date.",
+      "attribution": {
+        "text": "Adapted from Statistics Canada, {title}, {date}. This does not constitute an endorsement by Statistics Canada of this product.",
+        "url": "https://www.statcan.gc.ca/en/terms-conditions/open-licence"
+      }
+    },
+    {
+      "enabled": true,
+      "name": "EIA Today in Energy",
+      "owner": "us-department-of-energy",
+      "region": "US",
+      "feed": "https://www.eia.gov/rss/todayinenergy.xml",
+      "articlePrefixes": [
+        "https://www.eia.gov/todayinenergy/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.eia.gov/tools/rssfeeds/",
+        "https://www.eia.gov/todayinEnergy/about.php"
+      ],
+      "permissionNote": "First-party Today in Energy text is public domain unless indicated; cite EIA. Energy markets, fuels and environment. Official HTTPS feed; external monitor reports HTTP variant working."
+    },
+    {
+      "enabled": true,
+      "name": "NASA News Releases",
+      "owner": "nasa",
+      "region": "US",
+      "feed": "https://www.nasa.gov/news-release/feed/",
+      "articlePrefixes": [
+        "https://www.nasa.gov/news-release/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.nasa.gov/rss-feeds/",
+        "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+        "https://www.usa.gov/government-copyright"
+      ],
+      "permissionNote": "Only first-party NASA federal employee press-release text, not commercial partners, contractors, images or other media. Cite NASA. Official news feed with independent monitor confirmation."
+    },
+    {
+      "enabled": true,
+      "name": "US Geological Survey",
+      "owner": "us-department-of-interior",
+      "region": "US",
+      "feed": "https://www.usgs.gov/news/all/feed",
+      "articlePrefixes": [
+        "https://www.usgs.gov/news/national-news-release/",
+        "https://www.usgs.gov/news/state-news-release/",
+        "https://www.usgs.gov/news/featured-story/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.usgs.gov/news/news-releases/national-news-releases",
+        "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+      ],
+      "permissionNote": "First-party USGS text public domain, credit USGS; geology, Earth, minerals, gold/silver supply, water and nature. External monitor reports news feed working. Do not use third-party content."
+    },
+    {
+      "enabled": true,
+      "name": "NIH News Releases",
+      "owner": "us-department-of-health-and-human-services",
+      "region": "US",
+      "feed": "https://www.nih.gov/news-releases/feed.xml",
+      "articlePrefixes": [
+        "https://www.nih.gov/news-events/news-releases/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.nih.gov/news-events/news-releases",
+        "https://www.nih.gov/about-nih/frequently-asked-questions"
+      ],
+      "permissionNote": "NIH first-party text public domain except marked exceptions; health, fitness and biomedical research only, not individual treatment or medical advice. Cite NIH. External monitor reports working."
+    },
+    {
+      "enabled": true,
+      "name": "National Science Foundation",
+      "owner": "us-national-science-foundation",
+      "region": "US",
+      "feed": "https://www.nsf.gov/rss/rss_www_news.xml",
+      "articlePrefixes": [
+        "https://www.nsf.gov/news/",
+        "https://www.nsf.gov/science-matters/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.nsf.gov/rss",
+        "https://www.nsf.gov/policies/digital"
+      ],
+      "permissionNote": "NSF first-party public-domain text only, exclude identified copyrighted and externally produced content. Cite NSF. Covers AI, computing, research, space and nature. Official RSS; direct feed unverified."
+    },
+    {
+      "enabled": true,
+      "name": "Chrome for Developers",
+      "owner": "alphabet",
+      "feed": "https://developer.chrome.com/static/blog/feed.xml",
+      "articlePrefixes": [
+        "https://developer.chrome.com/blog/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://developer.chrome.com/feeds",
+        "https://developers.google.com/terms/site-policies",
+        "https://creativecommons.org/licenses/by/4.0/"
+      ],
+      "permissionNote": "Only pages with explicit CC BY 4.0 text licence notice, actual author, original link and licence. Browser and web technology releases; no code/media reuse. Official feed, direct live check unavailable.",
+      "authorCredit": {
+        "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+        "requiredNotice": "the content of this page is licensed under the Creative Commons Attribution 4.0 License"
+      },
+      "reuse": "adapt-with-credit"
+    },
+    {
+      "enabled": true,
+      "name": "Android Developers",
+      "owner": "alphabet",
+      "feed": "https://developer.android.com/static/blog/atom.xml",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://developer.android.com/blog",
+        "https://developers.google.com/terms/site-policies",
+        "https://policies.google.com/terms"
+      ],
+      "permissionNote": "Official blog reader feed, external monitor reports working. Titles and links for Android, phones and software updates only. Individual blog text licence not established, never evidence or sent to AI.",
+      "reuse": "facts-links-only"
+    },
+    {
+      "enabled": true,
+      "name": "Our World in Data",
+      "owner": "our-world-in-data",
+      "feed": "https://ourworldindata.org/atom.xml",
+      "articlePrefixes": [
+        "https://ourworldindata.org/data-insights/"
+      ],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://ourworldindata.org/faqs",
+        "https://creativecommons.org/licenses/by/4.0/"
+      ],
+      "permissionNote": "First-party CC BY 4.0 data-insights text only with byline, original link and licence; do not reproduce third-party charts or data. Human reviewer confirms underlying source permissions. External feed monitor reports working.",
+      "reuse": "adapt-with-credit",
+      "authorCredit": {
+        "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    },
+    {
+      "enabled": false,
+      "name": "CFTC",
+      "owner": "us-commodity-futures-trading-commission",
+      "region": "US",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.cftc.gov/RSS/index.htm",
+        "https://www.cftc.gov/WebPolicy/index.htm"
+      ],
+      "permissionNote": "Relevant to commodity futures and crypto markets, but CFTC says RSS feeds temporarily disabled since October 2026. Recheck official feed availability before enabling."
     }
   ]
 }
