@@ -54,7 +54,7 @@ const breadcrumb = [
         ))}
       </ol>
     </section>
-    <p class="review-note">AI-assisted, reviewed by a person. Read our <a href="/editorial-policy/">editorial policy</a> or <a href="/corrections/">request a correction</a>.</p>
+    <p class="review-note">{data.unreviewed ? 'Written by AI and not reviewed by a person.' : 'AI-assisted, reviewed by a person.'} Read our <a href="/editorial-policy/">editorial policy</a> or <a href="/corrections/">request a correction</a>.</p>
   </article>
   {related.length > 0 && (
     <section class="section" aria-labelledby="related-heading">

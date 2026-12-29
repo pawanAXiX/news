@@ -112,7 +112,14 @@ npm install
 cp .env.example .env   # add your own keys; never commit .env
 npm run daily -- --dry-run
 npm run daily
+npm run daily -- --any
 ```
+
+`--any` allows single-source articles from any approved evidence publisher, tries
+stories matching a trending term first, and writes them as `draft: false` with an
+"not reviewed by a person" note. Terms, robots.txt, topic blocks, copy checks and
+AI claim verification still apply. Preview with `npm run daily -- --any --dry-run`.
+The scheduled GitHub workflow does not use this flag.
 
 - `--dry-run` performs the real collection, source checks and AI generation
   and verification, printing accepted Markdown without creating files or
@@ -151,8 +158,9 @@ The publisher list also has explicit reuse categories:
 See [source review](docs/daily-sources.md) for individual terms and verification
 limitations. Global Voices is listed for collection but direct live feed and
 article verification remains outstanding; run a live dry run before relying
-on it. Two independent eligible publishers are required except for explicitly
-marked official sources; currently only NASA is marked. This does not guarantee daily posts.
+on it. Two independent eligible publishers are normally required, with exceptions
+for explicitly marked official sources and the trending-topic fallback below.
+This does not guarantee daily posts.
 
 ### Daily news coverage
 
@@ -191,11 +199,17 @@ draft when its article passes all the usual permission, robots, freshness,
 content and claim checks. NASA is the only source currently marked. Such drafts
 have `singleSource: true`, link to the original, and cannot be published with
 one source: add independent corroboration and remove the flag during editorial
-review. No other source is exempt from the two-owner rule. The per-run summary
+review. The trend fallback is the only other single-source draft exception. The per-run summary
 counts pre-article-check eligible items and clusters by owner groups; these are
 not counts of verified articles. GDELT uses a 30-second connection timeout,
 a 45-second total timeout and at most two backoff retries for transient
 connection errors, including robots retrieval. Rate-limit responses are not retried.
+
+If no regular draft passes, the generator tries matching Google Trends topics
+in feed order using one approved evidence publisher. A trend is a discovery
+signal, not evidence: the publisher article must pass the same rights, robots,
+freshness, content and claim checks. This fallback writes at most one labeled
+single-source draft, and may write none. It does not publish the draft.
 
 The CLI operates on fresh items (up to 72 hours old) and clusters titles
 conservatively using keyword overlap and matching normalized URLs. Google

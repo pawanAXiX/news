@@ -169,11 +169,11 @@ export class AIClient {
     return responseText(provider,json);
   }
   async draft(evidence:Evidence[]) {
-    const system=evidence.length===1 ? authorSystem.replace('They must be reporting the same event and be genuinely independent, not two copies or retellings of the same press release or wire report.', 'This is an explicitly approved official single-source draft. Attribute claims to that source and make the single-source limitation clear.') : authorSystem;
+    const system=evidence.length===1 ? authorSystem.replace('They must be reporting the same event and be genuinely independent, not two copies or retellings of the same press release or wire report.', 'This is an explicitly allowed single-source draft. Attribute claims to that source and make the single-source limitation clear.') : authorSystem;
     return this.request<z.infer<typeof draftSchema>>({system,data:{topics:topicKeys,sources:promptSources(evidence)},schema:draftSchema,purpose:'draft'});
   }
   async verify(post:Proposed,evidence:Evidence[]) {
-    const system=evidence.length===1 ? verifierSystem.replace('Check whether the sources actually cover one story and are independent (reject shared-owner, syndicated or exclusively single-release reporting).', 'This is an approved official single-source draft. Check the source covers the story and that the single-source limitation is clear; set sameStory and independent true only if the source is suitable.') : verifierSystem;
+    const system=evidence.length===1 ? verifierSystem.replace('Check whether the sources actually cover one story and are independent (reject shared-owner, syndicated or exclusively single-release reporting).', 'This is an allowed single-source draft. Check the source covers the story and that the single-source limitation is clear; set sameStory and independent true only if the source is suitable.') : verifierSystem;
     return this.request<z.infer<typeof verificationSchema>>({system,data:{topic:post.topic,selectedSourceIds:post.sourceIds,units:claimUnits(post),sources:promptSources(evidence)},schema:verificationSchema,purpose:'verify'});
   }
 }

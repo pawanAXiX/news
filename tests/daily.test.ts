@@ -29,8 +29,15 @@ test('single-source drafts require an explicitly marked official publisher and r
   assert.match(accepted.drafts[0].markdown,/Single-source draft/);
   assert.equal(postSchema.safeParse({...parsed,draft:false}).success,false);
   assert.equal(postSchema.safeParse({...parsed,singleSource:false}).success,false);
-  const rejected=await fixtureRun(()=>{},{draft,verification},{version:1,stories:[]},{publishers:[{...publisher,official:false}]});
+  const rejected=await fixtureRun(()=>{},{draft,verification},{version:1,stories:[]},{publishers:[{...publisher,official:false}],discovery:{...config.discovery,trends:{...config.discovery.trends,enabled:false}}});
   assert.equal(rejected.drafts.length,0);
+  const logs:string[]=[];
+  const fallback=await fixtureRun(line=>logs.push(line),{draft,verification,articleAHTML},{version:1,stories:[]},{publishers:[{...publisher,official:false}]});
+  assert.equal(fallback.drafts.length,1);
+  assert.equal(postSchema.parse(extractFrontmatter(fallback.drafts[0].markdown).data).draft,true);
+  assert.ok(logs.some(line=>line.includes('[fallback]')));
+  const noSource=await fixtureRun(()=>{},{draft,verification,articleAHTML},{version:1,stories:[]},{publishers:[]});
+  assert.equal(noSource.drafts.length,0);
 });
 
 test('GDELT retries a transient robots connection timeout and rechecks robots', async()=>{
@@ -429,4 +436,26 @@ test('a complete configured AI provider outage is distinguishable from an ordina
   assert.equal(ai.allProvidersUnavailable,false);
   await assert.rejects(ai.draft([]),/No AI provider/);
   assert.equal(ai.allProvidersUnavailable,true);
+});
+
+test('--any publishes a labeled unreviewed article while the trend fallback stays a draft', async()=>{
+  const {config}=await fixtureConfig();
+  const only={publishers:config.publishers.slice(0,1)};
+  const draft=await jsonFixture('ai-draft.json');
+  draft.post.sourceIds=['s1'];
+  const verification=await jsonFixture('ai-verification.json');
+  const original=await readFile('tests/fixtures/daily/article-a.html','utf8');
+  const articleAHTML=original.replace('</article>','<p>Laboratory teams can examine the accompanying descriptions to understand the reference files and their documented settings. The resource is intended for shared comparisons between research groups using the same materials in a consistent and reproducible way.</p><p>The project documents how the reference collection is organized and identifies the version of each file. The available catalogue contains supporting information so participating teams can compare their procedures and understand the scope of the simulated data.</p></article>');
+  for(const check of verification.checks) for(const claim of check.claims) claim.evidence=[{sourceId:'s1',quote:'opened a shared catalogue for laboratories testing optical instruments'}];
+  const normal=await fixtureRun(()=>{}, {draft,verification,articleAHTML}, {version:1,stories:[]}, only);
+  assert.equal(normal.drafts.length,1);
+  assert.equal(postSchema.parse(extractFrontmatter(normal.drafts[0].markdown).data).draft,true);
+  const logs:string[]=[];
+  const result=await fixtureRun(line=>logs.push(line), {any:true,draft,verification,articleAHTML}, {version:1,stories:[]}, only);
+  assert.equal(result.drafts.length,1,logs.join('\n'));
+  const parsed=postSchema.parse(extractFrontmatter(result.drafts[0].markdown).data);
+  assert.equal(parsed.draft,false);
+  assert.equal(parsed.singleSource,true);
+  assert.equal(parsed.unreviewed,true);
+  assert.match(result.drafts[0].markdown,/without human review/);
 });

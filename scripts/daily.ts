@@ -35,19 +35,20 @@ async function storeDraft(draft:Draft,seen:Seen) {
 }
 export async function main(argv=process.argv.slice(2)) {
   if(argv.includes('--help')) {
-    console.log('Usage: npm run daily -- [--dry-run] [--fixtures]\n--dry-run: collect, draft, verify and preview without writing. Live mode may use configured API quota.\n--fixtures: requires --dry-run; use saved synthetic responses, no networking or keys.'); return;
+    console.log('Usage: npm run daily -- [--any] [--dry-run] [--fixtures]\n--dry-run: collect, draft, verify and preview without writing. Live mode may use configured API quota.\n--any: allow single-source articles, try trending stories first, and write them as draft: false.\n--fixtures: requires --dry-run; use saved synthetic responses, no networking or keys.'); return;
   }
-  if(argv.some(arg=>arg!=='--dry-run'&&arg!=='--fixtures')) throw new Error('Unknown flag; use --help');
+  if(argv.some(arg=>arg!=='--dry-run'&&arg!=='--fixtures'&&arg!=='--any')) throw new Error('Unknown flag; use --help');
   const dryRun=argv.includes('--dry-run');
   const fixtures=argv.includes('--fixtures');
+  const any=argv.includes('--any');
   if(fixtures&&!dryRun) throw new Error('--fixtures requires --dry-run');
   if(fixtures) {
     const { fixtureRun }=await import('./daily/fixtures.ts');
     console.log('[fixture dry-run] Synthetic test data and mocked AI only. Not real news.');
-    await fixtureRun(console.log);
+    await fixtureRun(console.log,{any});
     return;
   }
-  console.log(`[daily] ${dryRun?'DRY RUN — no writes':'Draft-only generation'}`);
+  console.log(`[daily] ${dryRun?'DRY RUN — no writes':any?'Publish mode (--any)':'Draft-only generation'}`);
   const lockPath=join(ROOT,'data/.daily.lock');
   let lock:Awaited<ReturnType<typeof open>>|undefined;
   try {
@@ -66,7 +67,7 @@ export async function main(argv=process.argv.slice(2)) {
     const ai=new AIClient(models,process.env,{log:console.log});
     console.log('[terms] Only reviewed, unexpired endpoints; robots.txt checked before each origin. GDELT metadata credited to https://www.gdeltproject.org/.');
     let persistenceError=false;
-    const result=await runDaily({config,client:new PoliteClient(),ai,now:new Date(),seen,existing,dryRun,log:console.log,save:dryRun?undefined:async (draft,next)=>{
+    const result=await runDaily({config,client:new PoliteClient(),ai,now:new Date(),seen,existing,dryRun,any,log:console.log,save:dryRun?undefined:async (draft,next)=>{
       try { await storeDraft(draft,next); } catch(error) { persistenceError=true; throw error; }
     }});
     if(persistenceError) await automationFailure('A draft or seen-state file could not be saved.');

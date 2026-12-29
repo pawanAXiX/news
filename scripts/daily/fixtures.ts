@@ -31,6 +31,7 @@ export type FixtureOptions={
   articleBHTML?:string;
   articleAHTML?:string;
   denyB?:boolean;
+  any?:boolean;
   draft?:unknown;
   verification?:unknown;
   retryGemini?:boolean;
@@ -90,5 +91,5 @@ export async function fixtureRun(log:Log=()=>{},options:FixtureOptions={},seen:S
   const pause=async()=>{};
   const client=new PoliteClient(fetcher,pause,0);
   const ai=new AIClient(models,{GEMINI_API_KEY:'synthetic-key',GROQ_API_KEY:'synthetic-key',OPENROUTER_API_KEY:'synthetic-key'},{fetcher,pause,log});
-  return runDaily({config:{...config,...override},client,ai,now:FIXTURE_NOW,seen,existing:[],dryRun:true,log});
+  return runDaily({config:{...config,...override},client,ai,now:FIXTURE_NOW,seen,existing:[],dryRun:true,any:options.any,log});
 }
