@@ -1,0 +1,18 @@
+{
+  "reviewedOn": "2026-12-29",
+  "gemini": {
+    "model": "gemini-3.8-flash",
+    "docs": "https://ai.google.dev/gemini-api/docs/models",
+    "keyEnv": "GEMINI_API_KEY"
+  },
+  "groq": {
+    "model": "openai/gpt-oss-120b",
+    "docs": "https://console.groq.com/docs/models",
+    "keyEnv": "GROQ_API_KEY"
+  },
+  "openrouter": {
+    "model": "openai/gpt-oss-20b:free",
+    "docs": "https://openrouter.ai/openai/gpt-oss-20b:free",
+    "keyEnv": "OPENROUTER_API_KEY"
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "verdict": "pass",
+  "reason": "The synthetic claims correspond to the supplied fixture text.",
+  "sameStory": true,
+  "independent": true,
+  "safe": true,
+  "neutral": true,
+  "topicMatches": true,
+  "addsValue": true,
+  "disagreementsHandled": true,
+  "checks": [
+    {
+      "unitId": "title-1",
+      "supported": true,
+      "claims": [
+        {
+          "claim": "There is a shared optical testing archive.",
+          "supported": true,
+          "evidence": [
+            {
+              "sourceId": "s2",
+              "quote": "opened a shared catalogue for laboratories testing optical instruments"
+            }
+          ]
+        }
+      ],
+      "unitText": "A shared reference archive for optical testing"
+    },
+    {
+      "unitId": "description-1",
+      "supported": true,
+      "claims": [
+        {
+          "claim": "The first release contains simulated reference data.",
+          "supported": true,
+          "evidence": [
+            {
+              "sourceId": "s1",
+              "quote": "40 downloadable reference datasets in the first release, with simulations used to produce the measurements"
+            }
+          ]
+        }
+      ],
+      "unitText": "What the first Aurora calibration archive release contains, including simulated reference data for laboratory tests."
+    },
+    {
+      "unitId": "summary-1",
+      "supported": true,
+      "claims": [
+        {
+          "claim": "Laboratories can access a shared optical resource.",
+          "supported": true,
+          "evidence": [
+            {
+              "sourceId": "s2",
+              "quote": "opened a shared catalogue for laboratories testing optical instruments"
+            }
+          ]
+        }
+      ],
+      "unitText": "The Aurora archive is a shared resource for laboratories comparing optical equipment."
+    },
+    {
+      "unitId": "summary-2",
+      "supported": true,
+      "claims": [
+        {
+          "claim": "There are 40 simulated datasets, not field observations.",
+          "supported": true,
+          "evidence": [
+            {
+              "sourceId": "s1",
+              "quote": "40 downloadable reference datasets in the first release, with simulations used to produce the measurements"
+            },
+            {
+              "sourceId": "s2",
+              "quote": "simulated sensor measurements rather than field observations"
+            }
+          ]
+        }
+      ],
+      "unitText": "The first set includes 40 datasets that describe simulated measurements, not readings collected in the field."
+    },
+    {
+      "unitId": "summary-3",
+      "supported": true,
+      "claims": [
+        {
+          "claim": "Files include settings and units.",
+          "supported": true,
+          "evidence": [
+            {
+              "sourceId": "s1",
+              "quote": "separate instrument setting and unit fields beside each dataset"
+            }
+          ]
+        }
+      ],
+      "unitText": "Each dataset includes information about the settings of the instrument and the measurement units."
+    },
+    {
+      "unitId": "summary-4",
+      "supported": true,
+      "claims": [
+        {
+          "claim": "No login is required to download.",
+          "supported": true,
+          "evidence": [
+            {
+              "sourceId": "s1",
+              "quote": "retrieve the files without registering"
+            }
+          ]
+        }
+      ],
+      "unitText": "Teams can download the material without creating a login."
+    },
+    {
+      "unitId": "summary-5",
+      "supported": true,
+      "claims": [
+        {
+          "claim": "Versioned files identify comparison data.",
+          "supported": true,
+          "evidence": [
+            {
+              "sourceId": "s2",
+              "quote": "a version identifier for each file so researchers can record precisely which dataset they used in a test"
+            }
+          ]
+        }
+      ],
+      "unitText": "Individual files carry version information, making it possible to identify which data was involved when a comparison was made."
+    },
+    {
+      "unitId": "summary-6",
+      "supported": true,
+      "claims": [
+        {
+          "claim": "The inputs are reference simulations, not operating readings.",
+          "supported": true,
+          "evidence": [
+            {
+              "sourceId": "s2",
+              "quote": "forty reference files created from simulated sensor measurements rather than field observations"
+            },
+            {
+              "sourceId": "s1",
+              "quote": "the archive does not include measurements gathered directly from operating instruments"
+            }
+          ]
+        }
+      ],
+      "unitText": "The reference collection therefore provides a common set of inputs for tests, rather than reporting how instruments performed in actual field conditions."
+    },
+    {
+      "unitId": "conclusion-1",
+      "supported": true,
+      "claims": [
+        {
+          "claim": "Researchers can record versions for comparisons.",
+          "supported": true,
+          "evidence": [
+            {
+              "sourceId": "s1",
+              "quote": "version labels give teams a way to document the data associated with a comparison"
+            }
+          ]
+        }
+      ],
+      "unitText": "Researchers can use the same reference files and record their versions when comparing results."
+    },
+    {
+      "unitId": "conclusion-2",
+      "supported": true,
+      "claims": [
+        {
+          "claim": "It does not contain direct operating observations.",
+          "supported": true,
+          "evidence": [
+            {
+              "sourceId": "s1",
+              "quote": "the archive does not include measurements gathered directly from operating instruments"
+            }
+          ]
+        }
+      ],
+      "unitText": "The collection should not be mistaken for observations from working instruments."
+    }
+  ]
+}

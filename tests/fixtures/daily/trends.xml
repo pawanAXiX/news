@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:ht="https://trends.google.com/trending/rss">
+ <channel><title>Synthetic trending searches</title>
+  <item><title>Aurora calibration archive</title><pubDate>Tue, 29 Dec 2026 09:30:00 GMT</pubDate>
+   <ht:news_item><ht:news_item_title>Aurora calibration archive opens to research teams</ht:news_item_title><ht:news_item_url>https://publisher-a.example/news/aurora</ht:news_item_url></ht:news_item>
+  </item>
+  <item><title>Unrelated trending phrase</title><pubDate>Tue, 29 Dec 2026 10:00:00 GMT</pubDate></item>
+ </channel>
+</rss>

@@ -1,0 +1,17 @@
+{
+  "name": "News Explained",
+  "url": "https://news.pawanregmi.com.np",
+  "description": "Concise, sourced explainers that put the news in context.",
+  "contactEmail": "",
+  "publisherName": "",
+  "publisherBackground": "",
+  "pageUpdated": {
+    "/": "2026-12-29",
+    "/about/": "2026-12-29",
+    "/editorial-policy/": "2026-12-29",
+    "/corrections/": "2026-12-29",
+    "/contact/": "2026-12-29",
+    "/privacy/": "2026-12-29"
+  },
+  "topicTemplateUpdated": "2026-12-29"
+}

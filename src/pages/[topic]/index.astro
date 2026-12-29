@@ -1,0 +1,11 @@
+---
+import TopicPage from '../../components/TopicPage.astro';
+import { getTopicPages } from '../../lib/posts';
+export async function getStaticPaths() {
+  return (await getTopicPages()).filter(page => page.page === 1).map(data => ({
+    params: { topic: data.topic }, props: { data },
+  }));
+}
+const { data } = Astro.props;
+---
+<TopicPage {...data} />

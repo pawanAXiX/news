@@ -1,0 +1,11 @@
+---
+import InformationPage from '../layouts/InformationPage.astro';
+import { site } from '../lib/site.mjs';
+---
+<InformationPage title="About" description="Learn about the purpose and publisher of News Explained." path="/about/">
+  <p>News Explained is a news-explainer website intended to make complex headlines easier to understand through concise summaries, context, conclusions and links to sources.</p>
+  <h2>About the publisher</h2>
+  <p>Publisher: {site.publisherName || '[Publisher name — to be completed]'}</p>
+  <p>Background: {site.publisherBackground || '[Publisher background and relevant experience — to be completed]'}</p>
+  <p>See the <a href="/editorial-policy/">editorial policy</a> for how articles should be prepared and reviewed, or visit <a href="/contact/">Contact</a>.</p>
+</InformationPage>

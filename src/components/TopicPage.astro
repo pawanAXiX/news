@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from './PostList.astro';
+import { topics, topicURL } from '../lib/site.mjs';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  topic: string;
+  page: number;
+  totalPages: number;
+  count: number;
+  items: CollectionEntry<'posts'>[];
+}
+const { topic, page, totalPages, count, items } = Astro.props;
+const label = topics[topic];
+const path = topicURL(topic, page);
+const title = page === 1 ? label : `${label} — Page ${page}`;
+const breadcrumb = [{ name: label, href: topicURL(topic) }];
+if (page > 1) breadcrumb.push({ name: `Page ${page}`, href: path });
+---
+<BaseLayout title={title} description={`Browse concise, sourced ${label.toLowerCase()} explainers${page > 1 ? ` on page ${page}` : ''}.`} path={path} {breadcrumb}>
+  <header class="page-heading">
+    <h1>{title}</h1>
+    <p>{count} {count === 1 ? 'explainer' : 'explainers'}</p>
+  </header>
+  <PostList posts={items} headingLevel={2} />
+  {totalPages > 1 && (
+    <nav class="pagination" aria-label="Pagination">
+      {page > 1 ? <a href={topicURL(topic, page - 1)} rel="prev">← Previous page</a> : <span />}
+      <span aria-current="page" class="meta">Page {page} of {totalPages}</span>
+      {page < totalPages ? <a href={topicURL(topic, page + 1)} rel="next">Next page →</a> : <span />}
+    </nav>
+  )}
+</BaseLayout>

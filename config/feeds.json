@@ -1,0 +1,69 @@
+{
+  "reviewMaxAgeDays": 90,
+  "discovery": {
+    "trends": {
+      "enabled": true,
+      "endpoint": "https://trends.google.com/trending/rss",
+      "regions": ["US", "GB", "DE", "FR", "IN"],
+      "reviewedOn": "2026-12-29",
+      "termsUrls": ["https://policies.google.com/terms", "https://support.google.com/trends/answer/3076011"],
+      "permissionNote": "Official RSS export; discover trends and linked headlines only. Respect robots; do not ingest linked articles or send this metadata to AI."
+    },
+    "hackerNews": {
+      "enabled": true,
+      "endpoint": "https://hacker-news.firebaseio.com/v0",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": ["https://github.com/HackerNews/API", "https://www.ycombinator.com/blog/hacker-news-api"],
+      "permissionNote": "Official public read-only API; use story title and external URL only, never comments, usernames or item text."
+    },
+    "gdelt": {
+      "enabled": true,
+      "endpoint": "https://api.gdeltproject.org/api/v2/doc/doc",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": ["https://www.gdeltproject.org/about.html", "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/"],
+      "permissionNote": "Open research data, citation and link required. Use the DOC API article list only, one request per run; third-party article rights are not granted."
+    }
+  },
+  "publishers": [
+    {
+      "enabled": true,
+      "name": "NIST",
+      "owner": "us-department-of-commerce",
+      "region": "US",
+      "feed": "https://www.nist.gov/news-events/news/rss.xml",
+      "articlePrefixes": ["https://www.nist.gov/news-events/news/"],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": ["https://www.nist.gov/pao/nist-rss-feeds", "https://www.nist.gov/copyrights-disclaimers"],
+      "permissionNote": "NIST public information may be copied/distributed except marked copyrighted material. Only first-party text, with source credit."
+    },
+    {
+      "enabled": true,
+      "name": "NOAA",
+      "owner": "us-department-of-commerce",
+      "region": "US",
+      "feed": "https://www.noaa.gov/rss.xml",
+      "articlePrefixes": ["https://www.noaa.gov/news/", "https://www.noaa.gov/news-release/", "https://www.noaa.gov/news-releases/"],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": ["https://www.noaa.gov/rss-feeds", "https://www.noaa.gov/office-education/outreach-communication/faq", "https://library.noaa.gov/blogs/news-research-highlights/question-of-the-quarter-noaacopyright"],
+      "permissionNote": "NOAA-only government text is public domain absent contrary credit; give NOAA credit, exclude third-party material, and disclose AI assistance."
+    },
+    {
+      "enabled": true,
+      "name": "GOV.UK",
+      "owner": "uk-government",
+      "region": "GB",
+      "feed": "https://www.gov.uk/search/news-and-communications.atom",
+      "articlePrefixes": ["https://www.gov.uk/government/news/"],
+      "mode": "evidence",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": ["https://www.gov.uk/help/terms-conditions", "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"],
+      "permissionNote": "Original Crown copyright material under OGL v3 can be adapted with attribution. Exclude personal data and third-party material.",
+      "attribution": {
+        "text": "Contains public sector information licensed under the Open Government Licence v3.0.",
+        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+      }
+    }
+  ]
+}

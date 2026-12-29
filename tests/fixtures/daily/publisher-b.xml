@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Example Standards Journal</title>
+ <entry><title>Research teams gain access to Aurora calibration archive</title>
+ <link rel="alternate" href="https://publisher-b.example/news/aurora"/>
+ <published>2026-12-29T09:15:00Z</published><updated>2026-12-29T09:15:00Z</updated>
+ <summary type="html">&lt;p&gt;A fictional standards journal independently describes the new catalogue.&lt;/p&gt;</summary></entry>
+</feed>

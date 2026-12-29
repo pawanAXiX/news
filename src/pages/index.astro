@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from '../components/PostList.astro';
+import { getPublishedPosts } from '../lib/posts';
+import { site, topics, topicKeys, topicURL, PAGE_SIZE } from '../lib/site.mjs';
+
+const latest = await getPublishedPosts();
+const activeTopics = topicKeys.filter(key => latest.some(post => post.data.topic === key));
+---
+<BaseLayout title="The context behind the headlines" description={site.description} path="/">
+  <section class="hero" aria-labelledby="home-heading">
+    <h1 id="home-heading">The news, explained.</h1>
+    <p>Understand what's happening, why it matters, and where the information comes from.</p>
+  </section>
+  <div class="home-layout">
+    <section class="section" aria-labelledby="latest-heading">
+      <h2 id="latest-heading">Latest explainers</h2>
+      {latest.length ? <PostList posts={latest.slice(0, PAGE_SIZE)} /> : (
+        <div class="empty">
+          <h3>Nothing published yet</h3>
+          <p>New explainers will appear here after editorial review.</p>
+        </div>
+      )}
+    </section>
+    <section class="section" id="topics" aria-labelledby="topics-heading">
+      <h2 id="topics-heading">Topics</h2>
+      <ul class="coverage">
+        {topicKeys.map(key => (
+          <li>{activeTopics.includes(key) ? <a href={topicURL(key)}>{topics[key]}</a> : <span>{topics[key]}</span>}</li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>

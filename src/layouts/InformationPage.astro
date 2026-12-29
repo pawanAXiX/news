@@ -1,0 +1,13 @@
+---
+import BaseLayout from './BaseLayout.astro';
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+}
+const { title, description, path } = Astro.props;
+---
+<BaseLayout {title} {description} {path} breadcrumb={[{ name: title, href: path }]}>
+  <header class="page-heading"><h1>{title}</h1></header>
+  <div class="prose"><slot /></div>
+</BaseLayout>

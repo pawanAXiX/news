@@ -1,0 +1,62 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+import { getPublishedPosts } from '../../lib/posts';
+import { formatDate, topics, topicURL, postURL } from '../../lib/site.mjs';
+export async function getStaticPaths() {
+  return (await getPublishedPosts()).map(post => ({
+    params: { topic: post.data.topic, slug: post.data.slug }, props: { post },
+  }));
+}
+const { post } = Astro.props;
+const { data } = post;
+const { Content } = await render(post);
+const path = postURL(post);
+const allOthers = (await getPublishedPosts()).filter(candidate => candidate.id !== post.id);
+const related = [
+  ...allOthers.filter(candidate => candidate.data.topic === data.topic),
+  ...allOthers.filter(candidate => candidate.data.topic !== data.topic),
+].slice(0, 3);
+const breadcrumb = [
+  { name: topics[data.topic], href: topicURL(data.topic) },
+  { name: data.title, href: path },
+];
+---
+<BaseLayout title={data.title} description={data.description} path={path} {breadcrumb} article={data}>
+  <article class="article">
+    <header class="article-header">
+      <a class="category" href={topicURL(data.topic)}>{topics[data.topic]}</a>
+      <h1>{data.title}</h1>
+      <p class="description">{data.description}</p>
+      <p class="meta">
+        Published <time datetime={data.date}>{formatDate(data.date)}</time>
+        {data.updated !== data.date && <> · Updated <time datetime={data.updated}>{formatDate(data.updated)}</time></>}
+      </p>
+    </header>
+    <section class="article-section summary" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Short info</h2>
+      <p>{data.summary}</p>
+    </section>
+    {post.body?.trim() && <div class="article-section prose"><Content /></div>}
+    <section class="article-section" aria-labelledby="conclusion-heading">
+      <h2 id="conclusion-heading">Conclusion</h2>
+      <p>{data.conclusion}</p>
+    </section>
+    <section class="article-section" aria-labelledby="sources-heading">
+      <h2 id="sources-heading">Sources</h2>
+      <ol class="source-list">
+        {data.sources.map(source => (
+          <li><a href={source.url}>{source.name}</a><time datetime={source.date}>{formatDate(source.date)}</time></li>
+        ))}
+      </ol>
+    </section>
+    <p class="review-note">AI-assisted, reviewed by a person. Read our <a href="/editorial-policy/">editorial policy</a> or <a href="/corrections/">request a correction</a>.</p>
+  </article>
+  {related.length > 0 && (
+    <section class="section" aria-labelledby="related-heading">
+      <h2 id="related-heading">Related explainers</h2>
+      <PostList posts={related} />
+    </section>
+  )}
+</BaseLayout>

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Example Research Desk</title>
+  <item><title>Aurora calibration archive opens to research teams</title><link>https://publisher-a.example/news/aurora</link>
+    <pubDate>Tue, 29 Dec 2026 09:00:00 GMT</pubDate>
+    <description><![CDATA[<p>A fictional archive makes simulated optical measurements available to laboratories.</p>]]></description>
+  </item>
+  <item><title>New local library catalogue opens</title><link>https://publisher-a.example/news/library</link><pubDate>Tue, 29 Dec 2026 08:00:00 GMT</pubDate><description>A single-source story.</description></item>
+  <item><title>Election candidate announces campaign</title><link>https://publisher-a.example/news/election</link><pubDate>Tue, 29 Dec 2026 08:30:00 GMT</pubDate></item>
+</channel></rss>

@@ -1,0 +1,12 @@
+{
+  "decision": "draft",
+  "reason": "The two fictional publishers provide complementary observations about the same archive.",
+  "post": {
+    "title": "A shared reference archive for optical testing",
+    "topic": "science-space",
+    "description": "What the first Aurora calibration archive release contains, including simulated reference data for laboratory tests.",
+    "summary": "The Aurora archive is a shared resource for laboratories comparing optical equipment. The first set includes 40 datasets that describe simulated measurements, not readings collected in the field. Each dataset includes information about the settings of the instrument and the measurement units. Teams can download the material without creating a login. Individual files carry version information, making it possible to identify which data was involved when a comparison was made. The reference collection therefore provides a common set of inputs for tests, rather than reporting how instruments performed in actual field conditions.",
+    "conclusion": "Researchers can use the same reference files and record their versions when comparing results. The collection should not be mistaken for observations from working instruments.",
+    "sourceIds": ["s1", "s2"]
+  }
+}

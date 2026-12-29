@@ -1,0 +1,10 @@
+---
+import InformationPage from '../layouts/InformationPage.astro';
+import { site } from '../lib/site.mjs';
+---
+<InformationPage title="Contact" description="Contact the publisher about articles, source suggestions or editorial questions." path="/contact/">
+  <p>For general questions, source suggestions and feedback about the site, use the contact details below.</p>
+  <h2>Email</h2>
+  {site.contactEmail ? <p><a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p> : <p>[Contact email — to be completed]</p>}
+  <p>For factual errors, please follow the guidance on the <a href="/corrections/">corrections page</a>.</p>
+</InformationPage>

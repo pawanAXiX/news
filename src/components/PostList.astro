@@ -1,0 +1,22 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate, postURL, topics } from '../lib/site.mjs';
+interface Props {
+  posts: CollectionEntry<'posts'>[];
+  headingLevel?: 2 | 3;
+}
+const { posts, headingLevel = 3 } = Astro.props;
+const Heading = headingLevel === 2 ? 'h2' : 'h3';
+---
+<ul class="post-list">
+  {posts.map(post => (
+    <li>
+      <article class="post-card">
+        <span class="category">{topics[post.data.topic]}</span>
+        <Heading><a href={postURL(post)}>{post.data.title}</a></Heading>
+        <p>{post.data.description}</p>
+        <time class="meta" datetime={post.data.date}>{formatDate(post.data.date)}</time>
+      </article>
+    </li>
+  ))}
+</ul>
