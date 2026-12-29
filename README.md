@@ -84,6 +84,16 @@ Topics are fixed in `config/topics.json`. Listings use 12 posts per page, newest
 
 Connect the Git repository in Cloudflare Pages, set these values, and configure the custom domain `news.pawanregmi.com.np` through the Pages project's Custom domains settings. No Astro Cloudflare adapter, Workers runtime or Pages Functions are required for this static output. Configure DNS as instructed by Cloudflare.
 
+For a manual deployment to an existing Cloudflare Pages project (instead of Git-connected builds):
+
+```sh
+nvm use
+npm ci
+npm run deploy
+```
+
+This builds and validates `dist/`, then runs `wrangler pages deploy dist`. Select your existing Pages project if prompted. Do not use `wrangler build` or `wrangler deploy` directly; those target Workers. For a Git-connected Pages project, use the build settings above; no deploy command is needed.
+
 The build fails for invalid frontmatter, duplicate slugs, missing/broken internal HTML links or fragments, unexpected executable scripts, missing or duplicate titles/descriptions, inconsistent canonicals, sitemap/feed inconsistencies or draft routes. External source availability and factual accuracy require editorial review.
 
 ## Daily draft generator

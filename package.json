@@ -16,17 +16,19 @@
     "test:a11y": "node scripts/test-accessibility.mjs",
     "test": "npm run test:unit && npm run build && npm run test:a11y",
     "daily": "node --env-file-if-exists=.env scripts/daily.ts",
-    "test:daily": "node --test tests/daily.test.ts"
+    "test:daily": "node --test tests/daily.test.ts",
+    "deploy": "npm run build && wrangler pages deploy dist"
   },
   "dependencies": {
     "astro": "7.5.3",
-    "zod": "4.4.3",
-    "saxes": "6.0.0",
     "parse5": "7.3.0",
-    "yaml": "2.9.0"
+    "saxes": "6.0.0",
+    "yaml": "2.9.0",
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
-    "playwright": "1.66.0"
+    "playwright": "1.66.0",
+    "wrangler": "^4.177.0"
   }
 }

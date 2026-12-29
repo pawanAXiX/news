@@ -9,3 +9,10 @@ playwright-report/
 test-results/
 data/.daily.lock
 data/.seen-*.tmp
+
+.wrangler/
+worker-configuration.d.ts
+
+.dev.vars*
+!.dev.vars.example
+.cloudflare/
