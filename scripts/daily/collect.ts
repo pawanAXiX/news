@@ -95,6 +95,19 @@ export function parseTrends(xml: string, region: string, now: Date): Item[] {
   }
   return out;
 }
+export function parseXFeed(xml:string, account:string, now:Date):Item[] {
+  return rssEntries(xml).slice(0,30).flatMap(entry=>{
+    const title=safeTitle(value(entry,'title'));
+    const url=feedLink(entry);
+    const date=isoDate(value(entry,'pubdate') || value(entry,'published'));
+    if(!title || !url || !fresh(date,now)) return [];
+    const link=new URL(url);
+    // Do not trust an RSS service to supply unrelated URLs or another account.
+    if(!['x.com','www.x.com','twitter.com','www.twitter.com'].includes(link.hostname) ||
+      !new RegExp(`^/${account}/status/[0-9]+/?$`,'i').test(link.pathname)) return [];
+    return [{kind:'social' as const,title,url,date}];
+  });
+}
 export function parseHN(value: unknown, now: Date): Item | undefined {
   if (!value || typeof value !== 'object') return;
   const row = value as Record<string, unknown>;
@@ -154,6 +167,48 @@ export async function collect(config: Feeds, client: PoliteClient, now: Date, lo
       } catch (error) { log(`[item failed] Hacker News ${id}: ${logText(errorLabel(error))}`); }
     }
     return out;
+  });
+  const {bluesky,mastodon,xRssHub}=config.discovery;
+  if(xRssHub) for(const account of xRssHub.accounts) await run(`RSSHub X (@${account})`,xRssHub,async()=>{
+    const url=`${xRssHub.endpoint}/${account}`;
+    const response=await client.get(url,endpointScope(url));
+    return parseXFeed(response.text,account,now);
+  });
+  if(xRssHub && !xRssHub.accounts.length) log('[skip] RSSHub X: no accounts configured');
+  if(bluesky) for(const query of bluesky.queries) await run(`Bluesky (${logText(query)})`,bluesky,async()=>{
+    const url=new URL(bluesky.endpoint); url.search=new URLSearchParams({q:query,sort:'latest',limit:'25',lang:'en'}).toString();
+    const data=JSON.parse((await client.get(url.href,endpointScope(bluesky.endpoint))).text);
+    if(!Array.isArray(data.posts)) throw new Error('Invalid Bluesky response');
+    return data.posts.slice(0,25).flatMap((post:any)=>{
+      const title=safeTitle(post?.record?.text),date=isoDate(post?.record?.createdAt);
+      const uri=typeof post?.uri==='string' ? /^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/([^/]+)$/.exec(post.uri) : null;
+      const link=uri ? normalizeURL(`https://bsky.app/profile/${encodeURIComponent(uri[1])}/post/${encodeURIComponent(uri[2])}`) : undefined;
+      return title&&link&&fresh(date,now) ? [{kind:'social' as const,title,url:link,date}] : [];
+    });
+  });
+  if(bluesky) for(const actor of bluesky.accounts) await run(`Bluesky account (${logText(actor)})`,bluesky,async()=>{
+    const endpoint='https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed';
+    const url=new URL(endpoint); url.search=new URLSearchParams({actor,filter:'posts_no_replies',limit:'25'}).toString();
+    const data=JSON.parse((await client.get(url.href,endpointScope(endpoint))).text);
+    if(!Array.isArray(data.feed)) throw new Error('Invalid Bluesky author feed');
+    return data.feed.slice(0,25).flatMap((entry:any)=>{
+      const post=entry?.post;
+      // Exclude reposts and replies; only the requested account's own posts count.
+      if(entry?.reason || post?.author?.handle?.toLowerCase()!==actor.toLowerCase()) return [];
+      const title=safeTitle(post?.record?.text),date=isoDate(post?.record?.createdAt);
+      const uri=typeof post?.uri==='string' ? /^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/([^/]+)$/.exec(post.uri) : null;
+      const link=uri ? normalizeURL(`https://bsky.app/profile/${encodeURIComponent(uri[1])}/post/${encodeURIComponent(uri[2])}`) : undefined;
+      return title&&link&&fresh(date,now) ? [{kind:'social' as const,title,url:link,date}] : [];
+    });
+  });
+  if(mastodon) await run('Mastodon trending links',mastodon,async()=>{
+    const data=JSON.parse((await client.get(mastodon.endpoint,endpointScope(mastodon.endpoint))).text);
+    if(!Array.isArray(data)) throw new Error('Invalid Mastodon response');
+    return data.slice(0,30).flatMap((row:any)=>{
+      const title=safeTitle(row?.title),url=normalizeURL(row?.url);
+      // A trend's observation time is not an article publication date.
+      return title&&url ? [{kind:'social' as const,title,url,date:now.toISOString()}] : [];
+    });
   });
   for (const publisher of config.publishers) await run(`RSS ${logText(publisher.name)}`, publisher, async () => {
     if (!publisher.feed) throw new Error('No reviewed feed URL');

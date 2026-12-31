@@ -4,16 +4,28 @@
     "trends": {
       "enabled": true,
       "endpoint": "https://trends.google.com/trending/rss",
-      "regions": ["US", "GB", "DE", "FR", "IN"],
+      "regions": [
+        "US",
+        "GB",
+        "DE",
+        "FR",
+        "IN"
+      ],
       "reviewedOn": "2026-12-29",
-      "termsUrls": ["https://policies.google.com/terms", "https://support.google.com/trends/answer/3076011"],
+      "termsUrls": [
+        "https://policies.google.com/terms",
+        "https://support.google.com/trends/answer/3076011"
+      ],
       "permissionNote": "Official RSS export; discover trends and linked headlines only. Respect robots; do not ingest linked articles or send this metadata to AI."
     },
     "hackerNews": {
       "enabled": true,
       "endpoint": "https://hacker-news.firebaseio.com/v0",
       "reviewedOn": "2026-12-29",
-      "termsUrls": ["https://github.com/HackerNews/API", "https://www.ycombinator.com/blog/hacker-news-api"],
+      "termsUrls": [
+        "https://github.com/HackerNews/API",
+        "https://www.ycombinator.com/blog/hacker-news-api"
+      ],
       "permissionNote": "Official public read-only API; use story title and external URL only, never comments, usernames or item text."
     },
     "gdelt": {
@@ -21,8 +33,58 @@
       "endpoint": "https://api.gdeltproject.org/api/v2/doc/doc",
       "query": "(gold OR silver OR stocks OR crypto OR banking OR economy OR inflation OR AI OR technology OR smartphones OR laptops OR internet OR law OR policy OR climate OR nature OR fitness OR health OR space OR Earth OR sports OR culture) sourcelang:english",
       "reviewedOn": "2026-12-29",
-      "termsUrls": ["https://www.gdeltproject.org/about.html", "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/"],
+      "termsUrls": [
+        "https://www.gdeltproject.org/about.html",
+        "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/"
+      ],
       "permissionNote": "Open research data, citation and link required. Use the DOC API article list only, one request per run; third-party article rights are not granted."
+    },
+    "bluesky": {
+      "enabled": false,
+      "endpoint": "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts",
+      "queries": [
+        "technology",
+        "artificial intelligence",
+        "economy"
+      ],
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://docs.bsky.app/docs/advanced-guides/api-directory",
+        "https://bsky.social/about/support/tos"
+      ],
+      "permissionNote": "Public read-only search for discovery only; respect robots and rate limits. Social posts are not article evidence or AI input. Disabled until endpoint, robots and terms are verified for deployment.",
+      "accounts": []
+    },
+    "mastodon": {
+      "enabled": false,
+      "endpoint": "https://mastodon.social/api/v1/trends/links",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://docs.joinmastodon.org/methods/trends/",
+        "https://mastodon.social/terms-of-service"
+      ],
+      "permissionNote": "Public trending links for discovery only; respect instance rules, robots and rate limits. Publisher eligibility remains independently checked. Disabled until endpoint, robots and terms are verified for deployment."
+    },
+    "xRssHub": {
+      "enabled": false,
+      "endpoint": "https://rsshub.app/twitter/user",
+      "accounts": [
+        "PopBase",
+        "Dexerto",
+        "DiscussingFilm",
+        "Techmeme",
+        "financialjuice",
+        "ReutersBiz",
+        "BleepinComputer",
+        "engadget"
+      ],
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://docs.rsshub.app/routes/social-media",
+        "https://github.com/DIYgod/RSSHub/blob/master/lib/routes/twitter/namespace.ts",
+        "https://x.com/en/tos"
+      ],
+      "permissionNote": "Disabled prototype: verify RSSHub endpoint, robots and permission from X for this collection before enabling. Discovery only, not evidence or AI input."
     }
   },
   "publishers": [
@@ -32,10 +94,15 @@
       "owner": "us-department-of-commerce",
       "region": "US",
       "feed": "https://www.nist.gov/news-events/news/rss.xml",
-      "articlePrefixes": ["https://www.nist.gov/news-events/news/"],
+      "articlePrefixes": [
+        "https://www.nist.gov/news-events/news/"
+      ],
       "mode": "evidence",
       "reviewedOn": "2026-12-29",
-      "termsUrls": ["https://www.nist.gov/pao/nist-rss-feeds", "https://www.nist.gov/copyrights-disclaimers"],
+      "termsUrls": [
+        "https://www.nist.gov/pao/nist-rss-feeds",
+        "https://www.nist.gov/copyrights-disclaimers"
+      ],
       "permissionNote": "NIST public information may be copied/distributed except marked copyrighted material. Only first-party text, with source credit."
     },
     {
@@ -44,10 +111,18 @@
       "owner": "us-department-of-commerce",
       "region": "US",
       "feed": "https://www.noaa.gov/rss.xml",
-      "articlePrefixes": ["https://www.noaa.gov/news/", "https://www.noaa.gov/news-release/", "https://www.noaa.gov/news-releases/"],
+      "articlePrefixes": [
+        "https://www.noaa.gov/news/",
+        "https://www.noaa.gov/news-release/",
+        "https://www.noaa.gov/news-releases/"
+      ],
       "mode": "evidence",
       "reviewedOn": "2026-12-29",
-      "termsUrls": ["https://www.noaa.gov/rss-feeds", "https://www.noaa.gov/office-education/outreach-communication/faq", "https://library.noaa.gov/blogs/news-research-highlights/question-of-the-quarter-noaacopyright"],
+      "termsUrls": [
+        "https://www.noaa.gov/rss-feeds",
+        "https://www.noaa.gov/office-education/outreach-communication/faq",
+        "https://library.noaa.gov/blogs/news-research-highlights/question-of-the-quarter-noaacopyright"
+      ],
       "permissionNote": "NOAA-only government text is public domain absent contrary credit; give NOAA credit, exclude third-party material, and disclose AI assistance."
     },
     {
@@ -56,10 +131,15 @@
       "owner": "uk-government",
       "region": "GB",
       "feed": "https://www.gov.uk/search/news-and-communications.atom",
-      "articlePrefixes": ["https://www.gov.uk/government/news/"],
+      "articlePrefixes": [
+        "https://www.gov.uk/government/news/"
+      ],
       "mode": "evidence",
       "reviewedOn": "2026-12-29",
-      "termsUrls": ["https://www.gov.uk/help/terms-conditions", "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"],
+      "termsUrls": [
+        "https://www.gov.uk/help/terms-conditions",
+        "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+      ],
       "permissionNote": "Original Crown copyright material under OGL v3 can be adapted with attribution. Exclude personal data and third-party material.",
       "attribution": {
         "text": "Contains public sector information licensed under the Open Government Licence v3.0.",
@@ -75,7 +155,10 @@
       "articlePrefixes": [],
       "mode": "discovery",
       "reviewedOn": "2026-12-29",
-      "termsUrls": ["https://www.microsoft.com/en-us/servicesagreement", "https://learn.microsoft.com/en-us/lifecycle/announcements/bing-search-api-retirement/"],
+      "termsUrls": [
+        "https://www.microsoft.com/en-us/servicesagreement",
+        "https://learn.microsoft.com/en-us/lifecycle/announcements/bing-search-api-retirement/"
+      ],
       "permissionNote": "Not approved: Bing/MSN consumer materials have personal noncommercial use restrictions. This RSS endpoint is not a supported news API and was not live-verified. Leave disabled pending authorization for automated publishing discovery and endpoint verification; never use aggregator text as evidence."
     },
     {
@@ -87,7 +170,10 @@
       "articlePrefixes": [],
       "mode": "discovery",
       "reviewedOn": "2026-12-29",
-      "termsUrls": ["https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html", "https://legal.yahoo.com/in/en/yahoo/terms/otos/index.html"],
+      "termsUrls": [
+        "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html",
+        "https://legal.yahoo.com/in/en/yahoo/terms/otos/index.html"
+      ],
       "permissionNote": "Not approved: Yahoo RSS terms authorize unmodified attributed display, not automated editorial generation. This endpoint was not live-verified. Leave disabled pending authorization for automated publishing discovery and endpoint verification; Yahoo-hosted syndicated articles are not independent evidence."
     },
     {
@@ -598,6 +684,21 @@
         "https://www.cftc.gov/WebPolicy/index.htm"
       ],
       "permissionNote": "Relevant to commodity futures and crypto markets, but CFTC says RSS feeds temporarily disabled since October 2026. Recheck official feed availability before enabling."
+    },
+    {
+      "enabled": false,
+      "name": "Apple Newsroom",
+      "owner": "apple",
+      "region": "US",
+      "feed": "https://www.apple.com/nz/newsroom/rss-feed.rss",
+      "articlePrefixes": [],
+      "mode": "discovery",
+      "reviewedOn": "2026-12-29",
+      "termsUrls": [
+        "https://www.apple.com/nz/rss/",
+        "https://www.apple.com/legal/internet-services/terms/site.html"
+      ],
+      "permissionNote": "Discovery-only candidate; verify feed, robots and use terms before enabling. No article text is sent to AI."
     }
   ]
 }

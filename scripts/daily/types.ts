@@ -58,6 +58,9 @@ export const feedsSchema = z.object({
     trends: service.extend({ regions: z.array(z.enum(['US','GB','DE','FR','IN'])).length(5).refine(r => new Set(r).size === 5) }).strict(),
     hackerNews: service,
     gdelt: service.extend({ query: z.string().trim().min(3).max(250) }).strict(),
+    bluesky: service.extend({ queries: z.array(clean).min(1).max(5), accounts:z.array(z.string().regex(/^[a-zA-Z0-9.-]+$/)).max(20).default([]) }).strict().optional(),
+    mastodon: service.strict().optional(),
+    xRssHub: service.extend({ accounts:z.array(z.string().regex(/^[A-Za-z0-9_]{1,15}$/)).max(20) }).strict().optional(),
   }).strict(),
   publishers: z.array(publisherSchema).max(40),
 }).strict().superRefine((config, ctx) => {
@@ -68,6 +71,10 @@ export const feedsSchema = z.object({
   };
   for (const key of Object.keys(expected) as (keyof typeof expected)[]) {
     if (config.discovery[key].endpoint !== expected[key]) ctx.addIssue({ code: 'custom', message: 'Only the documented discovery endpoint is allowed', path: ['discovery',key,'endpoint'] });
+  }
+  const social = {bluesky:'https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts',mastodon:'https://mastodon.social/api/v1/trends/links',xRssHub:'https://rsshub.app/twitter/user'} as const;
+  for (const key of Object.keys(social) as (keyof typeof social)[]) {
+    if (config.discovery[key] && config.discovery[key]!.endpoint !== social[key]) ctx.addIssue({code:'custom',message:'Only the reviewed discovery endpoint is allowed',path:['discovery',key,'endpoint']});
   }
 });
 export type Feeds = z.infer<typeof feedsSchema>;
@@ -82,7 +89,7 @@ export const modelsSchema = z.object({
 export type Models = z.infer<typeof modelsSchema>;
 
 export type Item = {
-  kind: 'trends' | 'hn' | 'gdelt' | 'publisher';
+  kind: 'trends' | 'hn' | 'gdelt' | 'publisher' | 'social';
   title: string;
   url?: string;
   date?: string; // ISO timestamp; only RSS published dates are usable as source dates

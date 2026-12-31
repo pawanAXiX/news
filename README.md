@@ -406,3 +406,28 @@ are available under Actions; enable Issues and check organization restrictions.
    use the relevant search engine's webmaster tools or manually notify
    IndexNow if appropriate. Removing content does not guarantee immediate
    removal from search-engine caches or third-party copies.
+
+### Social discovery candidates
+
+`config/feeds.json` has optional Bluesky search and account feeds, Mastodon
+trending links, an RSSHub X account feed, and an Apple Newsroom discovery feed. They are
+initially disabled: verify each endpoint, robots response and terms for your
+intended use before enabling it, and update its terms review date only after
+that review. Set `bluesky.accounts` to the exact Bluesky handles you have
+verified; an empty list monitors no specific accounts. The keyword queries are configurable.
+
+For RSSHub, configure handles without `@` in `xRssHub.accounts`. The prototype
+uses the public `rsshub.app` instance and accepts only fresh links to posts by
+the configured account. It does not fetch reposts or replies, log in, or use
+cookies. RSSHub reports that its logged-out feed may contain only a few recent
+posts and may miss updates. Its own endpoint, robots policy and availability
+must be checked; X's terms require prior written permission for scraping. The
+prototype does not grant or establish that permission.
+
+The collectors run when `npm run daily` runs. Discovery entries are not AI
+sources: they only help match and rank independently eligible publisher stories.
+The first ten unmatched, unrestricted leads appear as `[lead]` in the run log;
+they are not persisted for later runs. The existing workflow is scheduled once
+per day, and does not calculate engagement growth over time. New social sources
+do not fetch X or Reddit, and do not themselves provide eligible article text.
+Use `npm run daily -- --dry-run` to preview without saving; it may use AI quota.

@@ -6,10 +6,58 @@ import { extractFrontmatter } from '../scripts/check-content.mjs';
 import { fixtureRun, fixtureConfig, fixtureFetcher, jsonFixture, FIXTURE_NOW } from '../scripts/daily/fixtures.ts';
 import { AIClient, AIBudgetError, claimUnits, draftSchema, verifyResult } from '../scripts/daily/ai.ts';
 import { PoliteClient, parseRobots, robotsDecision, endpointScope } from '../scripts/daily/network.ts';
-import { parseXML, readArticleHTML, parseGdelt, collect } from '../scripts/daily/collect.ts';
+import { parseXML, readArticleHTML, parseGdelt, parseXFeed, collect } from '../scripts/daily/collect.ts';
 import { clusterItems, hasCopiedRun, hasCopiedSentence, riskReason, independentEvidence, alreadyCovered, knownStories, titleMatches } from '../scripts/daily/story.ts';
 import { feedsSchema, modelsSchema, type Evidence, type Fetcher } from '../scripts/daily/types.ts';
 import { runDaily } from '../scripts/daily/pipeline.ts';
+
+test('RSSHub account feeds remain scoped to fresh posts by the configured X account',async()=>{
+  const xml=`<rss><channel>
+    <item><title>New device announced</title><link>https://x.com/acme/status/123</link><pubDate>Tue, 29 Dec 2026 11:00:00 GMT</pubDate></item>
+    <item><title>Another account</title><link>https://x.com/other/status/456</link><pubDate>Tue, 29 Dec 2026 11:00:00 GMT</pubDate></item>
+    <item><title>Unrelated site</title><link>https://example.com/acme/status/789</link><pubDate>Tue, 29 Dec 2026 11:00:00 GMT</pubDate></item>
+    <item><title>Old post</title><link>https://x.com/acme/status/987</link><pubDate>Tue, 22 Dec 2026 11:00:00 GMT</pubDate></item>
+  </channel></rss>`;
+  const items=parseXFeed(xml,'acme',FIXTURE_NOW);
+  assert.equal(items.length,1);
+  assert.equal(items[0].kind,'social');
+  assert.equal(items[0].url,'https://x.com/acme/status/123');
+  assert.equal(items[0].publisher,undefined);
+  const production=feedsSchema.parse(JSON.parse(await readFile('config/feeds.json','utf8')));
+  const {config}=await fixtureConfig();
+  config.discovery.trends.enabled=false;config.discovery.hackerNews.enabled=false;config.discovery.gdelt.enabled=false;config.publishers=[];
+  config.discovery.xRssHub={...production.discovery.xRssHub!,accounts:['acme']};
+  let requested=0;
+  const fetcher:Fetcher=async(input)=>{requested++;return new URL(String(input)).pathname==='/robots.txt' ? new Response('User-agent: *\nAllow: /') : new Response(xml);};
+  const client=new PoliteClient(fetcher,async()=>{},0);
+  const disabled=await collect(config,client,FIXTURE_NOW,()=>{});
+  assert.equal(requested,0);assert.equal(disabled.items.length,0);
+  config.discovery.xRssHub.enabled=true;
+  const enabled=await collect(config,client,FIXTURE_NOW,()=>{});
+  assert.equal(enabled.items.length,1);assert.equal(enabled.failed,0);
+  assert.equal(feedsSchema.safeParse({...config,discovery:{...config.discovery,xRssHub:{...config.discovery.xRssHub,accounts:['../other']}}}).success,false);
+});
+
+test('social discovery stays separate from publisher evidence',async()=>{
+  const production=feedsSchema.parse(JSON.parse(await readFile('config/feeds.json','utf8')));
+  const {config}=await fixtureConfig();
+  config.discovery.trends.enabled=false; config.discovery.hackerNews.enabled=false; config.discovery.gdelt.enabled=false;
+  config.publishers=[];
+  config.discovery.bluesky={...production.discovery.bluesky!,enabled:true,queries:['technology']};
+  config.discovery.mastodon={...production.discovery.mastodon!,enabled:true};
+  const fetcher:Fetcher=async(input)=>{
+    const url=new URL(String(input));
+    if(url.pathname==='/robots.txt') return new Response('User-agent: *\nAllow: /');
+    const date=FIXTURE_NOW.toISOString();
+    if(url.hostname==='public.api.bsky.app') return Response.json({posts:[{uri:'at://did:plc:abc/app.bsky.feed.post/123',record:{text:'A new technology announcement',createdAt:date}}]});
+    if(url.hostname==='mastodon.social') return Response.json([{title:'Technology announcement',url:'https://example.com/story'}]);
+    throw new Error('unexpected request');
+  };
+  const result=await collect(config,new PoliteClient(fetcher,async()=>{},0),FIXTURE_NOW,()=>{});
+  assert.equal(result.failed,0);
+  assert.deepEqual(result.items.map(item=>item.kind),['social','social']);
+  assert.ok(result.items.every(item=>!item.publisher && !item.excerpt));
+});
 
 test('single-source drafts require an explicitly marked official publisher and remain drafts', async()=>{
   const {config}=await fixtureConfig();
@@ -289,7 +337,8 @@ test('eight-word copying is case/punctuation insensitive and a copied draft is d
   draft.post.summary=draft.post.summary.replace(/^.*?\./,'An experimental network called the Aurora Calibration Archive has opened a shared catalogue for laboratories testing optical instruments.');
   const logs:string[]=[];
   const result=await fixtureRun(msg=>logs.push(msg),{draft});
-  assert.equal(result.drafts.length,0); assert.equal(result.calls,1);
+  assert.equal(result.drafts.length,0); assert.equal(result.calls,2);
+  assert.ok(logs.some(line=>line.includes('[retry]')));
   assert.ok(logs.some(line=>line.includes('Eight-word run')));
 });
 

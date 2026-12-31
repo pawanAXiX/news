@@ -75,6 +75,13 @@ export async function runDaily(options:Options) {
   const groups=[0,0,0];
   for (const cluster of clusters) groups[Math.min(cluster.owners.length,2)]++;
   log(`[summary] Clusters by eligible owner groups: 0=${groups[0]}, 1=${groups[1]}, 2+=${groups[2]}`);
+  const socialLead=(cluster:Cluster)=>cluster.items.some(item=>item.kind==='social');
+  const leads=clusters.filter(cluster=>socialLead(cluster)&&cluster.owners.length===0 && !riskReason(...cluster.items.map(item=>item.title)));
+  log(`[discovery] ${clusters.filter(socialLead).length} clusters have social signals; ${leads.length} have no eligible publisher.`);
+  for(const cluster of leads.slice(0,10)) {
+    const item=cluster.items.find(item=>(item.kind==='social')&&item.url);
+    if(item) log(`[lead] ${logText(item.title)} | ${logText(item.url)}`);
+  }
   // With --any, try stories that match a trending search term first. The match is
   // local: trend data is never sent to the AI and is never used as a source.
   const terms=collected.items.filter(item=>item.kind==='trends'&&!item.url).map(item=>[...titleTokens(item.title)])
@@ -121,7 +128,7 @@ export async function runDaily(options:Options) {
       const soloAllowed=evidence.length===1 && (any || fallback || isOfficialEvidence(evidence[0]));
       if((evidence.length<2 && !soloAllowed) || evidence.reduce((n,s)=>n+words(s.text).length,0)<140) throw new Error('Insufficient independent accessible articles or approved official evidence');
       if(alreadyCovered(evidence.map(e=>e.title),evidence.map(e=>e.url),known)) throw new Error('Already covered after canonical source resolution');
-      const score=Number((evidence.length*5+cluster.regions.length*2+cluster.freshness*3).toFixed(2));
+      const score=Number((evidence.length*5+cluster.regions.length*2+cluster.freshness*3+(socialLead(cluster)?1:0)).toFixed(2));
       ranked.push({tag,cluster,titles,evidence,score,fallback});
       log(`  [verified sources] ${tag}: ${evidence.length} independent groups; score=${score}`);
     } catch(error) {
@@ -136,7 +143,16 @@ export async function runDaily(options:Options) {
     if(ai.remaining<2) { log('[stop] AI call budget reserved for mandatory verification.'); break; }
     try {
       if(alreadyCovered(titles,evidence.map(e=>e.url),known)) throw new Error('Already covered during this run');
-      const proposed=await ai.draft(evidence);
+      let proposed=await ai.draft(evidence);
+      // Retry only a copied-text failure, keeping one call reserved for verification.
+      if(proposed.decision==='draft') {
+        const sourceTexts=evidence.flatMap(e=>[e.title,e.text,e.feedText,e.title+' '+e.text,e.title+' '+e.feedText]);
+        const fields=textFields.map(field=>proposed.post[field]);
+        if((hasCopiedRun(fields.join('\n'),sourceTexts)||hasCopiedSentence(fields,sourceTexts)) && ai.remaining>=2) {
+          log(`[retry] ${tag}: copied wording; requesting one original rewrite`);
+          proposed=await ai.draft(evidence);
+        }
+      }
       if(proposed.decision==='skip') throw new Error('AI declined: '+logText(proposed.reason));
       const post=proposed.post;
       if(new Set(post.sourceIds).size!==post.sourceIds.length) throw new Error('Repeated source IDs');

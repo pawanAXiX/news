@@ -12,6 +12,10 @@ const text=(name:string)=>readFile(join(DIR,name),'utf8');
 export const jsonFixture=async(name:string)=>JSON.parse(await text(name));
 export async function fixtureConfig():Promise<{config:Feeds;models:Models}> {
   const base=JSON.parse(await readFile(join(ROOT,'config/feeds.json'),'utf8'));
+  // The baseline fixture has no social API responses; opt in explicitly in tests.
+  delete base.discovery.bluesky;
+  delete base.discovery.mastodon;
+  delete base.discovery.xRssHub;
   for(const policy of Object.values(base.discovery) as {enabled:boolean;reviewedOn:string}[]) { policy.enabled=true; policy.reviewedOn='2026-12-29'; }
   const models=modelsSchema.parse(JSON.parse(await readFile(join(ROOT,'config/models.json'),'utf8')));
   const publisher=(name:string,host:string,region:string,owner:string)=>({
